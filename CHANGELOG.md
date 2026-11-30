@@ -4,6 +4,15 @@ Library versions of fractonica-core. Before 1.0 a minor version may change
 the API (docs/GUIDE.md, "Versioning"); every change of a text or a layout is
 listed here so that a client can follow it.
 
+## Unreleased
+
+No clock reading changed.
+
+### API additions
+
+Clock: `frc_count_at` (and `frc_count_t`): the running cycle of a level counted
+inside any coarser cycle, numbered as SPEC 15.3 numbers the units.
+
 ## 0.2.0
 
 Implements SPEC 2.2.0, as 0.1.0 did. No clock reading changed: every cycle,

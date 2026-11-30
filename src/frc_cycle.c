@@ -82,6 +82,40 @@ frc_status_t frc_i_extent(const frc_catalogue_t *cat, uint8_t level,
     return FRC_OK;
 }
 
+frc_status_t frc_count_at(const frc_catalogue_t *cat, frc_time_t t, uint8_t level, uint8_t within, frc_count_t *out)
+{
+    frc_i_fraction_t f;
+    frc_status_t status;
+    uint64_t p;
+
+    if (out == NULL || within > level) {
+        return FRC_ERR_ARG;
+    }
+    status = frc_i_fraction_at(cat, t, level, &f);
+    if (status != FRC_OK) {
+        return status;
+    }
+    if (within == level) {
+        out->index = f.cycle;
+        out->total = frc_cycle_count(cat, level);
+    } else {
+        /* P(level) is a multiple of P(within), and both fit 64 bits up to
+         * FRC_CLOCK_MAX_LEVEL; a prefix is never 0 there, but the compiler
+         * cannot see that. */
+        p = frc_prefix(within);
+        if (p == 0) {
+            return FRC_ERR_ARG;
+        }
+        out->total = frc_prefix(level) / p;
+        if (out->total == 0) {
+            return FRC_ERR_ARG;
+        }
+        out->index = f.cycle % out->total;
+    }
+    out->number = level <= frc_unit_level(FRC_UNIT_HELION) ? out->index + 1 : out->index;
+    return FRC_OK;
+}
+
 uint64_t frc_cycle_count(const frc_catalogue_t *cat, uint8_t level)
 {
     uint64_t p;

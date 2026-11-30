@@ -248,6 +248,57 @@ static void test_hierarchy_and_cycles(void)
         }
     }
 
+    TEST_SECTION("frc_count_at");
+    {
+        frc_count_t count;
+        frc_date_t date;
+        frc_cycle_t child;
+        uint8_t l, w;
+        int i;
+        /* "With within == level it is counted in the whole catalogue" */
+        CHECK(frc_count_at(CAT, INSIDE, 6, 6, &count) == FRC_OK);
+        CHECK(frc_cycle_at(CAT, INSIDE, 6, &child) == FRC_OK);
+        CHECK(count.index == child.cycle && count.number == child.cycle + 1);
+        CHECK_EQ_U64(count.total, frc_cycle_count(CAT, 6));
+        /* "what `local` is for the parent" */
+        for (l = 1; l <= FRC_CLOCK_MAX_LEVEL; l++) {
+            CHECK(frc_count_at(CAT, INSIDE, l, (uint8_t)(l - 1), &count) == FRC_OK);
+            CHECK(frc_cycle_at(CAT, INSIDE, l, &child) == FRC_OK);
+            CHECK(count.index == child.local && count.total == child.siblings);
+            CHECK(count.number == count.index + (l <= 6 ? 1u : 0u));
+        }
+        /* "any coarser level": one count is the mixed-radix number of the locals between */
+        for (w = 0; w < FRC_CLOCK_MAX_LEVEL; w++) {
+            uint64_t index = 0, total = 1;
+            for (l = (uint8_t)(w + 1); l <= FRC_CLOCK_MAX_LEVEL; l++) {
+                CHECK(frc_cycle_at(CAT, INSIDE, l, &child) == FRC_OK);
+                index = index * child.siblings + child.local;
+                total *= child.siblings;
+                CHECK(frc_count_at(CAT, INSIDE, l, w, &count) == FRC_OK);
+                CHECK(count.index == index && count.total == total);
+            }
+        }
+        /* "`number` is the field of frc_date_t", and one microsecond either side of a Helion's start */
+        CHECK(frc_cycle_at(CAT, INSIDE, 6, &child) == FRC_OK);
+        for (i = -1; i <= 1; i++) {
+            frc_time_t at = child.end + i;
+            CHECK(frc_date_at(CAT, at, &date) == FRC_OK);
+            CHECK(frc_count_at(CAT, at, 0, 0, &count) == FRC_OK && count.number == date.alpha);
+            CHECK(frc_count_at(CAT, at, 1, 0, &count) == FRC_OK && count.number == date.beta);
+            CHECK(frc_count_at(CAT, at, 4, 3, &count) == FRC_OK && count.number == date.epsilon);
+            CHECK(frc_count_at(CAT, at, 6, 4, &count) == FRC_OK && count.number == date.eta && count.total == 77);
+            CHECK(frc_count_at(CAT, at, 8, 6, &count) == FRC_OK && count.number == date.iota && count.total == 36);
+            CHECK(frc_count_at(CAT, at, 10, 8, &count) == FRC_OK && count.number == date.lambda && count.total == 65);
+            CHECK(frc_count_at(CAT, at, 12, 10, &count) == FRC_OK && count.number == date.nu && count.total == 25);
+        }
+        /* errors, and the closing instant (which belongs to the last cycle) */
+        CHECK(frc_count_at(CAT, INSIDE, 6, 7, &count) == FRC_ERR_ARG);
+        CHECK(frc_count_at(CAT, INSIDE, 6, 4, NULL) == FRC_ERR_ARG);
+        CHECK(frc_count_at(CAT, INSIDE, FRC_CLOCK_MAX_LEVEL + 1, 4, &count) == FRC_ERR_ARG);
+        CHECK(frc_count_at(CAT, frc_catalogue_last(CAT) + 1, 6, 4, &count) == FRC_ERR_RANGE);
+        CHECK(frc_count_at(CAT, frc_catalogue_last(CAT), 6, 6, &count) == FRC_OK && count.number == count.total);
+    }
+
     TEST_SECTION("frc_next_threshold");
     /* "The returned time is > t ... any boundary asked for AT the closing
      * instant has time FRC_TIME_NONE (the name is still the running quarter's)" */

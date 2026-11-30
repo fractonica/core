@@ -406,6 +406,26 @@ frc_status_t frc_cycle_by_index(const frc_catalogue_t *cat, uint8_t level, uint6
  *  0 for an unusable catalogue, level > FRC_CLOCK_MAX_LEVEL, or the overflow above. */
 uint64_t frc_cycle_count(const frc_catalogue_t *cat, uint8_t level);
 
+/** Which cycle of a level is running, counted inside a coarser cycle. */
+typedef struct frc_count {
+    uint64_t index;  /* from 0: cycles of the level completed in the coarser one */
+    uint64_t total;  /* cycles of the level in one whole coarser cycle          */
+    uint64_t number; /* as S15.3 numbers: index + 1 down to the Helion, index for finer levels */
+} frc_count_t;
+
+/**
+ * The running cycle of `level` counted inside the running cycle of `within`, any
+ * coarser level, not only its parent: what `local` is for the parent. With
+ * within == level it is counted in the whole catalogue (total is then
+ * frc_cycle_count). For a unit inside the unit above it, `number` is the
+ * field of frc_date_t: the Helion of its Nuclide 1..77, the Preon of its
+ * Helion 0..35. S15.3 numbers units only; the levels between and below them
+ * follow the same cut, at the Helion.
+ * @return FRC_ERR_RANGE outside the catalogue; FRC_ERR_ARG when within > level,
+ *         level > FRC_CLOCK_MAX_LEVEL or a NULL output; FRC_ERR_OVERFLOW as frc_cycle_at.
+ */
+frc_status_t frc_count_at(const frc_catalogue_t *cat, frc_time_t t, uint8_t level, uint8_t within, frc_count_t *out);
+
 /*
  * Navigating the tree needs no functions:
  *   parent of cycle c at level L       : c / frc_siblings(L)        at level L-1

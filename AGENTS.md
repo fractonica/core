@@ -106,6 +106,7 @@ All functions take `const frc_catalogue_t *cat` where a catalogue is needed;
 | the cycle of a level running at `t` (index, local, siblings, phase, quarter, start, end, clipped) | `frc_cycle_at` |
 | a cycle by global index | `frc_cycle_by_index` |
 | how many cycles a level has in the catalogue | `frc_cycle_count` |
+| which cycle of a level is running inside any coarser one (the Flavon of its Preon, a level 14 of its Blink) | `frc_count_at` |
 | start, peak, node, valley, end of a cycle | `frc_cycle_points` |
 | the next quarter boundary after `t` | `frc_next_threshold` |
 | the instant a cycle reaches a phase (a scrub; the inverse of `.phase`) | `frc_time_at_phase` |
