@@ -68,7 +68,7 @@
  *   frc_date_t date;   char text[96];
  *   if (frc_date_at(cat, now, &date) == FRC_OK)
  *       frc_format_date(&date, FRC_DATE_SHORT, FRC_UNIT_PREON, text, sizeof text);
- *   // -> "Delta Trifracton End ε#5 34η 29ι"
+ *   // -> "Delta Difracton Node ε#7 34η 29ι"
  *   frc_odometer_t helion;                       // the basic reading (S15.3)
  *   frc_odometer_at(cat, now, 6, 2, 2, &helion); // level 6, 2 strokes, 2 glyphs
  *   // draw helion.digit[0..1] with frc_glyph_from_index + frc_glyph_path,
@@ -89,7 +89,7 @@ extern "C" {
 #define FRC_VERSION_PATCH 0
 #define FRC_VERSION "0.2.0"
 /** The SPEC.md version this core implements. */
-#define FRC_SPEC_VERSION "2.2.0"
+#define FRC_SPEC_VERSION "3.0.0"
 
 /* ------------------------------------------------------------------------- */
 /* Platform: flash placement                                                  */
@@ -285,7 +285,7 @@ double frc_position_to_double(const frc_position_t *pos);
  * all FRC_LEVEL_COUNT levels.
  */
 #define FRC_CLOCK_MAX_LEVEL 21
-/** The factor sequence S = [5, 13, 5, 5, 7, 11, 9, 4] repeats with this period. */
+/** The factor sequence S = [5, 5, 5, 13, 7, 11, 9, 4] repeats with this period. */
 #define FRC_SEQUENCE_LENGTH 8
 
 /** S[level mod 8]: how many level+1 cycles one cycle of `level` contains. */
@@ -319,13 +319,13 @@ int frc_format_level_word(uint8_t level, char *buf, size_t size);
 /** The nine named units (S15.1), longest first. */
 typedef enum frc_unit {
     FRC_UNIT_ALPHA   = 0, /* α level 0   72.12 y    5 Beta                       */
-    FRC_UNIT_BETA    = 1, /* β level 1   14.42 y   13 Gamma                      */
-    FRC_UNIT_GAMMA   = 2, /* γ level 2    1.11 y    5 Delta                      */
-    FRC_UNIT_DELTA   = 3, /* δ level 3   81.05 d    5 Nuclide                    */
+    FRC_UNIT_BETA    = 1, /* β level 1   14.42 y    5 Gamma                      */
+    FRC_UNIT_GAMMA   = 2, /* γ level 2    2.885 y   5 Delta                      */
+    FRC_UNIT_DELTA   = 3, /* δ level 3  210.7 d   13 Nuclide                     */
     FRC_UNIT_NUCLIDE = 4, /* ε level 4   16.21 d   77 Helion                     */
     FRC_UNIT_HELION  = 5, /* η level 6    5.052 h  36 Preon                      */
-    FRC_UNIT_PREON   = 6, /* ι level 8    8.421 min 65 Flavon                    */
-    FRC_UNIT_FLAVON  = 7, /* λ level 10   7.773 s  25 Blink                      */
+    FRC_UNIT_PREON   = 6, /* ι level 8    8.421 min 25 Flavon                    */
+    FRC_UNIT_FLAVON  = 7, /* λ level 10  20.21 s   65 Blink                      */
     FRC_UNIT_BLINK   = 8, /* ν level 12 310.92 ms  the finest unit               */
     FRC_UNIT_COUNT   = 9
 } frc_unit_t;
@@ -336,7 +336,7 @@ typedef enum frc_unit {
 uint8_t frc_unit_level(frc_unit_t unit);
 /** The unit that sits on `level`, or -1 when the level is not a unit. */
 int frc_unit_of_level(uint8_t level);
-/** Exact length of a unit in Blinks: 1, 25, 1625, 58500, 4504500, ... 7319812500.
+/** Exact length of a unit in Blinks: 1, 65, 1625, 58500, 4504500, ... 7319812500.
  *  0 when `unit` is not a frc_unit_t. */
 uint64_t frc_unit_blinks(frc_unit_t unit);
 /** How many of the next finer unit make one of this unit (Blink, or not a unit: 0). */
@@ -563,6 +563,144 @@ frc_status_t frc_odometer_at(const frc_catalogue_t *cat, frc_time_t t, uint8_t l
 frc_status_t frc_odometer_of_phase(frc_frac_t phase, uint8_t strokes, uint8_t digits, frc_odometer_t *out);
 
 /* ------------------------------------------------------------------------- */
+/* S17  Wave digits: the arithmetic of glyphs with their derivative          */
+/* ------------------------------------------------------------------------- */
+
+/*
+ * A wave digit (S17.1) is a glyph state read as an amplitude x in -M..M and
+ * the sign of its derivative: sigma +1 rising (no dot), -1 falling (the dot).
+ * Its phase, 0..4M-1, is the state index of S4.1. Every function takes the
+ * extreme M itself, so one arithmetic serves any glyph: M = (3^d - 1) / 2 for
+ * the glyphs of S4 (frc_glyph_extreme: 4, 13, 40), M = (5^d - 1) / 2 for a
+ * client's balanced base-5 glyph (2, 12). Integer arithmetic only, no table,
+ * no catalogue; nothing here is under FRC_NO_FLOAT.
+ *
+ * A digit given to these functions has |x| <= M and sigma +1 or -1; at an
+ * extreme (x = +-M) sigma may also be 0 (frc_glyph_t.derivative there), and
+ * an extreme is read as rising whatever its sigma (S17.1: it takes no dot).
+ * Every digit written out is canonical: sigma +1 or -1, +1 at the extremes.
+ * Every function answers FRC_ERR_ARG, and leaves its outputs untouched, for
+ * m outside 1..FRC_WAVE_MAX_EXTREME, a digit outside those rules or a NULL
+ * pointer (the text functions as ERRORS above says).
+ */
+
+/** The largest extreme M the wave functions take, 2^30 - 1: then 4M fits
+ *  uint32_t, every raw amplitude (-2M..2M) int32_t and every product of
+ *  frc_wave_scale int64_t. */
+#define FRC_WAVE_MAX_EXTREME 1073741823u
+
+/** A wave digit (S17.1). */
+typedef struct frc_wave {
+    int32_t x;     /* amplitude, -M .. +M                                      */
+    int8_t  sigma; /* +1 rising (no dot), -1 falling (the dot); +1 at -M, +M   */
+} frc_wave_t;
+
+/** How a raw amplitude came back onto the wave (S17.2). */
+typedef enum frc_bounce {
+    FRC_BOUNCE_NONE   = 0, /* |y| < M: unchanged                                  */
+    FRC_BOUNCE_CREST  = 1, /* y > M: over the peak to 2M - y, the dot flipped     */
+    FRC_BOUNCE_TROUGH = 2, /* y < -M: under the valley to -2M - y, the dot flipped */
+    FRC_BOUNCE_TOUCH  = 3, /* y = +-M: the extreme, no dot                        */
+    FRC_BOUNCE_COUNT  = 4
+} frc_bounce_t;
+
+/** A superposition, W1 (+) W2 or W1 (-) W2 (S17.3), with its working. */
+typedef struct frc_wave_sum {
+    frc_wave_t out;       /* the result                                         */
+    frc_wave_t addend;    /* the second digit as added: W2, or (-)W2 for a
+                             difference                                          */
+    int32_t    raw;       /* y = s (s1 x1 + s2 x2), -2M .. 2M, before R          */
+    int8_t     raw_sigma; /* s = s1 s2, the derivative sign y carries into R    */
+    uint8_t    rule;      /* 1 both rising, 2 one of each, 3 both falling       */
+    uint8_t    bounce;    /* frc_bounce_t: what R(raw, raw_sigma) did           */
+} frc_wave_sum_t;
+
+/** An interference, W1 [+] W2 (S17.4), with its working. */
+typedef struct frc_wave_interference {
+    frc_wave_t out;         /* in one digit: R(sum, sigma)                       */
+    frc_wave_t low;         /* with the carry kept: (sum - carry (2M + 1), sigma) */
+    int32_t    sum;         /* S = x1 + x2, -2M .. 2M                            */
+    int32_t    velocity[2]; /* v = sigma (M - |x|) of W1 and of W2, -M .. M      */
+    int32_t    net;         /* V = v1 + v2, -2M .. 2M                            */
+    int8_t     sigma;       /* the sign of V; W1's sigma when V = 0              */
+    int8_t     carry;       /* +1 when sum > M, -1 when sum < -M, else 0         */
+    uint8_t    bounce;      /* frc_bounce_t: what R(sum, sigma) did              */
+} frc_wave_interference_t;
+
+/** A scaling, W1 (x) W2 (S17.5), with its working. */
+typedef struct frc_wave_scale {
+    frc_wave_t out;     /* the digit at `phase`                                 */
+    int64_t    product; /* factor * times, exact                                */
+    uint32_t   phase;   /* product mod 4M                                       */
+    uint32_t   factor;  /* the phase of W1, 0 .. 4M-1                           */
+    int32_t    times;   /* the signed phase of W2, -2M < times <= 2M            */
+} frc_wave_scale_t;
+
+/** The beat and the carrier of two digits, and what comes back from them (S17.6). */
+typedef struct frc_wave_pair {
+    frc_wave_t beat;      /* W1 (-) W2                                          */
+    frc_wave_t carrier;   /* W1 (+) W2                                          */
+    frc_wave_t first[2];  /* W1 is one of these: the digit at half the phase of
+                             beat (+) carrier, then the one half a wave on       */
+    frc_wave_t second[2]; /* W2 is one of these, from carrier (-) beat           */
+} frc_wave_pair_t;
+
+/** The phase of `w`, 0 .. 4M-1: its state index of S4.1 (S17.1). */
+frc_status_t frc_wave_phase(uint32_t m, const frc_wave_t *w, uint32_t *phase);
+
+/** The digit at `phase`, any whole number taken mod 4M (S17.1). */
+frc_status_t frc_wave_at_phase(uint32_t m, int64_t phase, frc_wave_t *out);
+
+/** `phase`, any whole number, as the shorter way round: -2M < *out <= 2M (S17.1). */
+frc_status_t frc_wave_signed_phase(uint32_t m, int64_t phase, int32_t *out);
+
+/**
+ * R(raw, sigma) of S17.2: a raw amplitude in -2M..2M carried with sigma +1 or
+ * -1 brought back onto the wave. `bounce` may be NULL.
+ * @return FRC_ERR_ARG also for raw outside -2M..2M or another sigma.
+ */
+frc_status_t frc_wave_reflect(uint32_t m, int32_t raw, int sigma, frc_wave_t *out, frc_bounce_t *bounce);
+
+/** (-)W = (-x, sigma), S17.3: the strokes mirror, the dot stays; its phase is -phase(w) mod 4M. */
+frc_status_t frc_wave_negate(uint32_t m, const frc_wave_t *w, frc_wave_t *out);
+
+/** W1 (+) W2 = R(s (s1 x1 + s2 x2), s), s = s1 s2 (S17.3); phase(out) = phase(a) + phase(b) mod 4M. */
+frc_status_t frc_wave_add(uint32_t m, const frc_wave_t *a, const frc_wave_t *b, frc_wave_sum_t *out);
+
+/** W1 (-) W2 = W1 (+) ((-)W2) (S17.3); phase(out) = phase(a) - phase(b) mod 4M; out->addend is (-)W2. */
+frc_status_t frc_wave_subtract(uint32_t m, const frc_wave_t *a, const frc_wave_t *b, frc_wave_sum_t *out);
+
+/** W1 [+] W2 (S17.4): displacements add, the dot follows the net velocity. NOT a phase operation. */
+frc_status_t frc_wave_interfere(uint32_t m, const frc_wave_t *a, const frc_wave_t *b, frc_wave_interference_t *out);
+
+/** W1 (x) W2 (S17.5): the digit at phase(a) * signed phase(b) mod 4M. */
+frc_status_t frc_wave_scale(uint32_t m, const frc_wave_t *a, const frc_wave_t *b, frc_wave_scale_t *out);
+
+/** The beat W1 (-) W2 and the carrier W1 (+) W2, and the two candidates for each digit they give back (S17.6). */
+frc_status_t frc_wave_pair(uint32_t m, const frc_wave_t *a, const frc_wave_t *b, frc_wave_pair_t *out);
+
+/**
+ * A wave digit as S17.7 writes it: the amplitude grouped as
+ * frc_format_count_signed (U+2212 before a negative one), then U+0307
+ * COMBINING DOT ABOVE when it falls: "9", "9̇", "−9̇", "0̇", "−12". frc_to_ascii
+ * makes it "9^", "-9^". The longest text is 24 bytes + NUL (the falling
+ * -(FRC_WAVE_MAX_EXTREME - 1)).
+ */
+int frc_format_wave(uint32_t m, const frc_wave_t *w, char *buf, size_t size);
+
+/**
+ * Read a wave digit (S17.7): white space anywhere (ASCII, U+00A0, U+2009,
+ * U+202F), an optional sign ("+", "-", U+2212), decimal digits, and an
+ * optional dot after them ("^", ".", U+0307, U+02D9). Reads back every text
+ * of frc_format_wave and of frc_to_ascii of it. "−0" is 0. A dot written on
+ * +-M is dropped: the extreme comes out rising, and `*dot_dropped` (may be
+ * NULL; set only on FRC_OK) is 1, else 0.
+ * @return FRC_ERR_PARSE for a text that is not a wave digit (also the empty
+ *         text), FRC_ERR_RANGE for a magnitude above M; `out` is then untouched.
+ */
+frc_status_t frc_parse_wave(uint32_t m, const char *text, frc_wave_t *out, int *dot_dropped);
+
+/* ------------------------------------------------------------------------- */
 /* S7  Solar sync and Pentads                                                 */
 /* ------------------------------------------------------------------------- */
 
@@ -693,13 +831,13 @@ int frc_format_pentad(const frc_pentad_t *pentad, frc_pentad_form_t form, int wi
 typedef struct frc_date {
     uint16_t alpha;      /* 1..Alphas in catalogue (global)                      */
     uint8_t  beta;       /* 1..5   in its Alpha                                  */
-    uint8_t  gamma;      /* 1..13  in its Beta                                   */
+    uint8_t  gamma;      /* 1..5   in its Beta                                   */
     uint8_t  delta;      /* 1..5   in its Gamma                                  */
-    uint8_t  epsilon;    /* 1..5   Nuclide in its Delta                          */
+    uint8_t  epsilon;    /* 1..13  Nuclide in its Delta                          */
     uint8_t  eta;        /* 1..77  Helion in its Nuclide                         */
     uint8_t  iota;       /* 0..35  Preons completed in the Helion                */
-    uint8_t  lambda;     /* 0..64  Flavons completed in the Preon                */
-    uint8_t  nu;         /* 0..24  Blinks completed in the Flavon                */
+    uint8_t  lambda;     /* 0..24  Flavons completed in the Preon                */
+    uint8_t  nu;         /* 0..64  Blinks completed in the Flavon                */
     uint8_t  quarter[4]; /* frc_quarter_t of alpha, beta, gamma, delta           */
 } frc_date_t;
 
@@ -715,10 +853,10 @@ frc_status_t frc_date_at(const frc_catalogue_t *cat, frc_time_t t, frc_date_t *o
 frc_status_t frc_date_to_time(const frc_catalogue_t *cat, const frc_date_t *date, frc_time_t *out);
 
 typedef enum frc_date_form {
-    FRC_DATE_FULL          = 0, /* Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Nonafracton Valley, Delta Trifracton End, ε#5 34η 29ι */
-    FRC_DATE_SHORT         = 1, /* Delta Trifracton End ε#5 34η 29ι                    */
-    FRC_DATE_LETTERS       = 2, /* α#6 β#4 γ#9 δ#3 ε#5 34η 29ι   (the stamp)           */
-    FRC_DATE_SHORT_LETTERS = 3  /* δ#3 ε#5 34η 29ι                                     */
+    FRC_DATE_FULL          = 0, /* Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Tetrafracton Node, Delta Difracton Node, ε#7 34η 29ι */
+    FRC_DATE_SHORT         = 1, /* Delta Difracton Node ε#7 34η 29ι                    */
+    FRC_DATE_LETTERS       = 2, /* α#6 β#4 γ#4 δ#2 ε#7 34η 29ι   (the stamp)           */
+    FRC_DATE_SHORT_LETTERS = 3  /* δ#2 ε#7 34η 29ι                                     */
 } frc_date_form_t;
 
 /**
@@ -732,8 +870,8 @@ int frc_format_date(const frc_date_t *date, frc_date_form_t form, frc_unit_t fin
 
 /**
  * One term of the stamp, exactly as FRC_DATE_LETTERS writes it: an ordinal
- * with '#' for Alpha .. Nuclide ("α#6", "β#4", "ε#5"), a count before the
- * symbol for Helion .. Blink ("34η", "29ι", "21λ", "3ν"). The nine terms of a
+ * with '#' for Alpha .. Nuclide ("α#6", "β#4", "ε#7"), a count before the
+ * symbol for Helion .. Blink ("34η", "29ι", "8λ", "8ν"). The nine terms of a
  * date joined by single spaces are its stamp (FRC_DATE_LETTERS down to
  * FRC_UNIT_BLINK). The field is written as it is held, like frc_format_date
  * does; the quarters are not read. The longest text is 8 bytes + NUL ("α#65535").
@@ -743,7 +881,7 @@ int frc_format_date_term(const frc_date_t *date, frc_unit_t unit, char *buf, siz
 
 /**
  * Read a date back from any form frc_format_date writes, and from plain-ASCII
- * shorthand (a b g d e h i l n for α β γ δ ε η ι λ ν; "a#6 b#4 g#9 d#3 e#5 34h 29i").
+ * shorthand (a b g d e h i l n for α β γ δ ε η ι λ ν; "a#6 b#4 g#4 d#2 e#7 34h 29i").
  * A leading Pentad ("Pentad II ·", "⬠II", "P2") and quarter words are skipped.
  * Parts missing at the coarse end (a short form) are taken from `context`
  * (pass NULL to require a full date); parts missing at the fine end are the
@@ -768,6 +906,21 @@ frc_status_t frc_parse_date(const char *text, const frc_date_t *context, frc_dat
 /** Fracton ordinal (S15.2): "Monofracton" (1) .. "Icosafracton" (20); beyond that "#25". */
 int frc_format_ordinal(uint16_t n, char *buf, size_t size);
 
+/** A buffer that holds every Helion's name: 13 bytes + NUL ("Mattathias II"). */
+#define FRC_HELION_NAME_SIZE 14
+/**
+ * The name of the Helion numbered `number` in its Nuclide (S15.7): the date's
+ * `eta`, 1..77. The generations of Luke 3:23-38 read forward and spelled as
+ * the ESV spells them: "Adam" (1), "Abraham" (21), "Jesse" (34), "David"
+ * (35), "Jesus" (77). A name Luke repeats carries a Roman numeral after a
+ * space, counted from Adam: "Joseph I" (42), "Joseph II" (70), "Joseph III"
+ * (76); so the 77 names are all different. The name goes beside the
+ * Helion's number: no date form writes it and frc_parse_date does not read
+ * it. Plain ASCII: a capital, lower case, and the numeral in capitals.
+ * @return the byte count; FRC_ERR_ARG (and "") for a number outside 1..77.
+ */
+int frc_format_helion_name(uint8_t number, char *buf, size_t size);
+
 /**
  * The name of cycle `cycle` (global index) of `level`, level <= FRC_CLOCK_MAX_LEVEL (S15.3):
  *   major levels  "Delta Trifracton"
@@ -776,7 +929,7 @@ int frc_format_ordinal(uint16_t n, char *buf, size_t size);
  * With short_form != 0: "δ#3", "ε#2", or the finest placing count alone ("9ι").
  * A start inside a Blink is rounded to two decimals, a half going up, and
  * trailing zeros are dropped; so a start within half a hundredth of the next
- * Blink reads as that Blink ("… 25ν" for 24.9996, although Blinks count 0..24).
+ * Blink reads as that Blink ("… 65ν" for 64.9996, although Blinks count 0..64).
  * @return FRC_ERR_ARG for level > FRC_CLOCK_MAX_LEVEL; FRC_ERR_OVERFLOW for
  *         (level 0, cycle UINT64_MAX), whose ordinal would be 2^64.
  */
@@ -799,7 +952,7 @@ typedef struct frc_span {
  * of a whole number of QUARTER BLINKS is that number: the quarter-Blink grid
  * holds every cycle start and threshold of levels 0..12, every sync, Pentad
  * and date. So frc_span_between(cycle.start, cycle.end) is the cycle's length
- * exactly ("1ι", never "64λ 24ν"), and likewise from threshold to threshold
+ * exactly ("1ι", never "24λ 64ν"), and likewise from threshold to threshold
  * or between frc_date_to_time of two dates. A span one microsecond long, or
  * a whole microsecond or more off the grid, is left as measured, and no span
  * between two different instants is brought to zero. (The microsecond is that
@@ -842,7 +995,7 @@ typedef struct frc_span_part {
 uint8_t frc_span_parts(const frc_span_t *span, uint8_t max_parts, int keep_zeros, frc_span_part_t *out);
 
 /**
- * Write a span: "6ι 43λ", "3η 5λ" (zero parts skipped), "−2ε 5η". A span led by
+ * Write a span: "6ι 16λ", "3η 5λ" (zero parts skipped), "−2ε 5η". A span led by
  * the Blink and shorter than 10 Blinks keeps a decimal: "2.6ν", "0.14ν".
  * `max_parts` 0 means the default precision, 2.
  * (SPEC S15.4 words it "shorter than one Flavon ... led by the Blink"; the
@@ -867,10 +1020,10 @@ int frc_format_span(const frc_span_t *span, uint8_t max_parts, char *buf, size_t
 
 /**
  * A span with its direction always said: the text of frc_format_span led by
- * "+" for a positive span ("+6ι 43λ") and by its U+2212 for a negative one
+ * "+" for a positive span ("+6ι 16λ") and by its U+2212 for a negative one
  * ("−20ι 21λ"), by the same sign rule: a text that shows no digit of the
  * span, "0ν" or "<0.001ν", has no sign. Parts as frc_format_span.
- * The longest text is 52 bytes + NUL (max_parts 9: "−2520111555α 4β 12γ 4δ 4ε 76η 35ι 64λ 24ν").
+ * The longest text is 52 bytes + NUL (max_parts 9: "−2520111555α 4β 4γ 4δ 12ε 76η 35ι 24λ 64ν").
  * @return FRC_ERR_ARG (and "") for span == NULL.
  */
 int frc_format_span_signed(const frc_span_t *span, uint8_t max_parts, char *buf, size_t size);
@@ -879,7 +1032,7 @@ int frc_format_span_signed(const frc_span_t *span, uint8_t max_parts, char *buf,
  * A span counted in whole units of ONE unit, CUT toward zero (never rounded):
  * floor(blinks / frc_unit_blinks(unit)), grouped as frc_format_count, then
  * the unit's symbol, and U+2212 before a non-zero count of a negative span.
- * A drift of -6 236.9 Flavons is "−6 236λ"; 24.9 Blinks in Flavons "0λ".
+ * A drift of -6 236.9 Flavons is "−6 236λ"; 64.9 Blinks in Flavons "0λ".
  * The longest text is 43 bytes + NUL (UINT64_MAX Blinks, negative, in ν).
  * @return FRC_ERR_ARG (and "") for span == NULL or a `unit` that is not a frc_unit_t.
  */
@@ -898,7 +1051,7 @@ int frc_format_span_in_unit(const frc_span_t *span, frc_unit_t unit, char *buf, 
  * The same instants serve frc_format_span_signed (the sign does not change
  * before the boundary) and every max_parts (above 9 it is 9, as in
  * frc_format_span).
- * A SIGNED SPAN THAT CROSSES ZERO (a threshold shown as "+6ι 43λ", then
+ * A SIGNED SPAN THAT CROSSES ZERO (a threshold shown as "+6ι 16λ", then
  * "−20ι 21λ"): before the boundary use this function, which ends at the
  * boundary; from it on use frc_span_next_change_since(cat, boundary, now,
  * max_parts), whose span has the same length and so the same instants.
@@ -936,9 +1089,9 @@ frc_time_t frc_span_next_change_since(const frc_catalogue_t *cat, frc_time_t ori
 typedef struct frc_rate {
     uint8_t  unit;   /* frc_unit_t                                              */
     uint8_t  count;  /* 0 for real time                                         */
-    uint64_t factor; /* displayed time per real time: 1, 5, 25, 325, 1625, ...  */
+    uint64_t factor; /* displayed time per real time: 1, 13, 65, 325, 1625, ... */
 } frc_rate_t;
-/** Preset i (0 = real time, 1 = 5ν, 2 = λ, 3 = 13λ, 4 = ι, 5 = 4ι, 6 = η, 7 = 11η, 8 = ε, 9 = δ, 10 = γ).
+/** Preset i (0 = real time, 1 = 13ν, 2 = λ, 3 = 5λ, 4 = ι, 5 = 4ι, 6 = η, 7 = 11η, 8 = ε, 9 = δ, 10 = γ).
  *  Real time is {FRC_UNIT_BLINK, 0, 1}. FRC_ERR_ARG for i >= FRC_RATE_COUNT. */
 frc_status_t frc_rate_preset(uint8_t i, frc_rate_t *out);
 /** "real time", "4ι per Blink". */
@@ -956,7 +1109,7 @@ frc_status_t frc_level_per_blink(uint8_t level, uint64_t *num, uint64_t *den);
  * num/den need not be reduced; a zero num or den writes "—" (U+2014).
  * Design ruling 3, first: a rate below 1 pB whose reciprocal den / num is a
  * whole number reads "1 per N Blinks" with N = den / num exactly, grouped:
- * 1/25 (the Flavon) "1 per 25 Blinks", 1/5 (mu) "1 per 5 Blinks", 2/50
+ * 1/65 (the Flavon) "1 per 65 Blinks", 1/13 (mu) "1 per 13 Blinks", 2/50
  * "1 per 25 Blinks", 1/2 "1 per 2 Blinks". Every other rate as before: a
  * rate slower than 1/25 also reads "1 per N Blinks" with N = den / num
  * rounded, a half going up (2/51: "1 per 26 Blinks"); otherwise rounded from
@@ -993,7 +1146,7 @@ int frc_format_count(uint64_t n, char *buf, size_t size);
  * How many of `unit` one cycle of `level` holds: P(level of unit) / P(level),
  * always a whole number, written as frc_format_count writes it and followed
  * by the unit's symbol without a space. The Helion (level 6) is "58 500ν" in
- * Blinks, "2 340λ" in Flavons, "36ι" in Preons and "1η" in Helions; level 5
+ * Blinks, "900λ" in Flavons, "36ι" in Preons and "1η" in Helions; level 5
  * is "11η". The longest text is 21 bytes + NUL ("7 319 812 500ν").
  * @return FRC_ERR_ARG when `unit` is not a frc_unit_t, when level > 12 (a
  *         cycle shorter than the Blink holds no whole unit), or when the unit
@@ -1006,8 +1159,8 @@ int frc_format_level_in_unit(uint8_t level, frc_unit_t unit, char *buf, size_t s
  * The rate of a rung in cycles per Blink (pB), from the EXACT ratio
  * P(level) / P(12), for every level 0..62 (frc_level_per_blink stops at 35).
  *   level <= 12  byte for byte the text of frc_format_per_blink for the ratio
- *                of frc_level_per_blink(level): "1 pB" (level 12), "1 per 5
- *                Blinks" (mu), "1 per 25 Blinks" (the Flavon), "1 per 325
+ *                of frc_level_per_blink(level): "1 pB" (level 12), "1 per 13
+ *                Blinks" (mu), "1 per 65 Blinks" (the Flavon), "1 per 325
  *                Blinks" ... "1 per 58 500 Blinks" (the Helion): design
  *                ruling 3. `digits` changes nothing there.
  *   level > 12   the rate is a whole number N: 7, 77, 693, 2 772 ... and 42
@@ -1015,7 +1168,7 @@ int frc_format_level_in_unit(uint8_t level, frc_unit_t unit, char *buf, size_t s
  *                digits == 0: N in full, grouped: "7 pB", "2 772 pB",
  *                "142 033 641 750 000 pB" (level 29).
  *                digits 2..9: N below 1 000 000 is still written in full
- *                ("900 900 pB", level 19); from 1 000 000 up it is
+ *                ("346 500 pB", level 19); from 1 000 000 up it is
  *                "d.ddd × 10ⁿ pB" with `digits` significant digits, rounded
  *                half to even from the exact N, in the power-of-ten form of
  *                frc_format_quantity: "1.420 × 10¹⁴ pB" (level 29, 4 digits);
@@ -1044,18 +1197,18 @@ typedef struct frc_speed {
  *     B = P(12) / P(level) * speed / c      c = frc_medium_speed(FRC_MEDIUM_VACUUM)
  * exact, and the same on every Saros interval. For light in vacuum it is the
  * rung's own span (level 6: "1η"). One Helion in each medium of S16.3 reads
- * "1η", "24ι 1λ", "3.5ν", "2.05ξ", "5.15ο", "1.80ο", "6.15χ".
+ * "1η", "24ι 26ν", "3.5ν", "2.05ξ", "5.15ο", "1.80ο", "6.15χ".
  *   B >= 1 Blink    the text of frc_format_span(span, 0) for the span of B
  *                   Blinks: whole Blinks, and the fraction cut to 2^-32 on
  *                   the exact value's side of every rounding mark, as
- *                   frc_span_between cuts it. "24ι 1λ", "3.5ν"; exactly 1.05
+ *                   frc_span_between cuts it. "24ι 26ν", "3.5ν"; exactly 1.05
  *                   Blinks read "1.1ν".
  *   B < 1 Blink     in the LARGEST RUNG THAT FITS: the coarsest level K in
  *                   13..62 of which B is one cycle or more. The count of
  *                   those cycles, B * P(K) / P(12), is written with THREE
  *                   significant digits, rounded half to even from the exact
  *                   value, then the rung's name as frc_format_level_name
- *                   writes it, without a space: "5.15ο", "10.8τ", "1.00ξ"
+ *                   writes it, without a space: "5.15ο", "4.16τ", "1.00ξ"
  *                   (light at level 13). The count is below the factor of
  *                   rung K-1, so it is "d.dd" or "dd.d". A count that the
  *                   rounding brings up to that factor is one whole cycle of
@@ -1107,7 +1260,7 @@ int frc_format_cycle_place(const frc_cycle_t *cycle, char *buf, size_t size);
  * level, the count, a space, the next level's name: "9 θ" (level 6, the
  * Helion), "5 β" (level 0), "11 η1" (level 29). Counted in levels, not in
  * units (frc_format_level_in_unit counts in units). The longest text is
- * 6 bytes + NUL ("13 λ2", level 57).
+ * 6 bytes + NUL ("13 ν2", level 59).
  * @return FRC_ERR_ARG (and "") for level >= FRC_LEVEL_COUNT - 1: the last
  *         rung, level 62, has no level below it in the ladder.
  */
@@ -1115,7 +1268,7 @@ int frc_format_level_children(uint8_t level, char *buf, size_t size);
 /**
  * How many cycles of a level its parent holds, and the parent's name:
  * frc_siblings(level), " in ", the name of level - 1: "11 in ζ" (level 6),
- * "5 in α" (level 1). The longest text is 9 bytes + NUL ("13 in κ2", level 58).
+ * "5 in α" (level 1). The longest text is 9 bytes + NUL ("13 in μ2", level 60).
  * @return FRC_ERR_ARG (and "") for level 0 (Alpha has no parent) and for
  *         level >= FRC_LEVEL_COUNT.
  */
@@ -1124,7 +1277,7 @@ int frc_format_level_in_parent(uint8_t level, char *buf, size_t size);
  * The same for a UNIT, whose parent unit is not its parent level: how many of
  * it make the next coarser unit, " in ", that unit's symbol:
  * frc_unit_parts(unit - 1). The Helion is "77 in ε" (77 Helions to the
- * Nuclide, where its parent level ζ holds 11); the Blink "25 in λ", the Beta
+ * Nuclide, where its parent level ζ holds 11); the Blink "65 in λ", the Beta
  * "5 in α". The longest text is 8 bytes + NUL.
  * @return FRC_ERR_ARG (and "") for FRC_UNIT_ALPHA (no coarser unit) and for a
  *         value that is not a frc_unit_t.
@@ -1134,7 +1287,7 @@ int frc_format_unit_in_parent(frc_unit_t unit, char *buf, size_t size);
 /**
  * P(level) and how it is made: the exact prefix grouped as frc_format_count,
  * " = ", then the factors of the levels above it joined by " · " (U+00B7
- * with a space on each side): "125 125 = 5 · 13 · 5 · 5 · 7 · 11" (level 6),
+ * with a space on each side): "125 125 = 5 · 5 · 5 · 13 · 7 · 11" (level 6),
  * "5 = 5" (level 1), and "1" alone for level 0, which has no factor.
  * EVERY level 0..62 is written in full, also where P passes 64 bits (from
  * level 23): the core holds every prefix exactly (frc_format_prefix), so
@@ -1638,7 +1791,8 @@ frc_status_t frc_parse_civil(const char *text, frc_civil_t *out, int32_t *utc_of
  * Rewrite any text this library produces as plain ASCII, for displays and logs
  * without Greek: α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ τ υ φ χ ψ ω become
  * a b g d e z h q i k l m n x o p r s t u f c y w; "−" becomes "-", "×" "x",
- * "·" ".", "µ" "u", "⬠" "P", "◻" "H", superscripts "^-25", narrow spaces " ".
+ * "·" ".", "µ" "u", "⬠" "P", "◻" "H", superscripts "^-25", narrow spaces " ",
+ * the combining dot above of a falling wave digit (U+0307) "^".
  * Also: no-break and thin spaces " ", en and em dash (the "—" that
  * frc_format_per_blink writes for no rate) "-", final sigma "s", a superscript plus "+" in the caret
  * run. Anything else that is not ASCII becomes "?", one per code point, and

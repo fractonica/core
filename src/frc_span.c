@@ -7,7 +7,7 @@
  *
  *   frc_span_between, frc_span_of_level   measure a span
  *   frc_span_parts, frc_format_span       count it over the unit ladder, write it
- *   frc_format_span_signed                "+6ι 43λ", "−20ι 21λ"
+ *   frc_format_span_signed                "+6ι 16λ", "−20ι 21λ"
  *   frc_format_span_in_unit               "−6 236λ": whole units of one unit, cut
  *   frc_span_next_change                  when a countdown's text changes
  *   frc_span_next_change_since            when the text of a span since an instant changes
@@ -32,10 +32,10 @@
  *     (snap_to_grid). The quarter-Blink grid holds every cycle start and
  *     threshold of the levels 0..12, every sync, Pentad and date: so the span
  *     from a cycle's start to its end is the cycle's length exactly ("1ι",
- *     never "64λ 24ν"). This is the core's counterpart of the reference's
+ *     never "24λ 64ν"). This is the core's counterpart of the reference's
  *     EPS_POS, 1e-12 Saros added before counting; it is 570 times smaller
  *     (one microsecond instead of 0.57 ms), so a span one millisecond short
- *     of 25 Blinks still reads "24ν" here and "1λ" in the reference.
+ *     of 65 Blinks still reads "64ν" here and "1λ" in the reference.
  *     The microsecond in question is the one that ENDS at the instant; for
  *     an instant exactly on an eclipse it lies in the Saros interval before
  *     it and has that interval's length in position (blink_point_t). No span
@@ -883,7 +883,7 @@ frc_time_t frc_span_next_change_since(const frc_catalogue_t *cat, frc_time_t ori
 static const uint8_t RATE_UNITS[FRC_RATE_COUNT] FRC_PROGMEM = {
     FRC_UNIT_BLINK,  FRC_UNIT_BLINK,  FRC_UNIT_FLAVON,  FRC_UNIT_FLAVON, FRC_UNIT_PREON, FRC_UNIT_PREON,
     FRC_UNIT_HELION, FRC_UNIT_HELION, FRC_UNIT_NUCLIDE, FRC_UNIT_DELTA,  FRC_UNIT_GAMMA};
-static const uint8_t RATE_COUNTS[FRC_RATE_COUNT] FRC_PROGMEM = {0, 5, 1, 13, 1, 4, 1, 11, 1, 1, 1};
+static const uint8_t RATE_COUNTS[FRC_RATE_COUNT] FRC_PROGMEM = {0, 13, 1, 5, 1, 4, 1, 11, 1, 1, 1};
 
 static const char REAL_TIME[] FRC_PROGMEM = "real time";
 static const char PER_BLINK[] FRC_PROGMEM = " per Blink";
@@ -957,9 +957,9 @@ static const char PB[] FRC_PROGMEM = " pB";
  * pure.pbText on the exact rational pb = num / den, with design ruling 3 first:
  *   nothing (0, or den 0)   "—"
  *   pb < 1, num divides den "1 per N Blinks", N = den / num exactly (ruling 3:
- *                           a rung coarser than the Blink, the Flavon's 1/25
- *                           and mu's 1/5 included; the reference writes those
- *                           two "0.04 pB" and "0.2 pB")
+ *                           a rung coarser than the Blink, mu's 1/13
+ *                           included, which the reference writes "0.0769 pB";
+ *                           the Flavon's 1/65 reads the same in both)
  *   pb < 1/25               "1 per N Blinks", N = den / num rounded
  *   pb >= 999.5             a whole number in digit groups   "2 772 pB"
  *   pb >= 99.95             one decimal                      "123.5 pB"

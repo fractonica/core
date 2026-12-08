@@ -340,7 +340,7 @@ int frc_i_greek_index_of_ascii(char c)
 
 /* Symbols with an ASCII stand-in (the Greek letters and the superscripts are
  * handled by rule). Two parallel tables keep each one a plain flash array. */
-#define SYMBOL_COUNT 11
+#define SYMBOL_COUNT 12
 static const uint16_t SYMBOL_CP[SYMBOL_COUNT] FRC_PROGMEM = {
     0x00A0u,           /* no-break space        -> ' ' */
     FRC_I_CP_MICRO,    /* µ                     -> u   */
@@ -352,9 +352,10 @@ static const uint16_t SYMBOL_CP[SYMBOL_COUNT] FRC_PROGMEM = {
     FRC_I_CP_NNBSP,    /* narrow no-break space -> ' ' */
     FRC_I_CP_MINUS,    /* −                     -> -   */
     FRC_I_CP_SQUARE,   /* ◻                     -> H   */
-    FRC_I_CP_PENTAGON  /* ⬠                     -> P   */
+    FRC_I_CP_PENTAGON, /* ⬠                     -> P   */
+    FRC_I_CP_DOT_ABOVE /* combining dot above   -> ^   (a falling wave digit, S17.7) */
 };
-static const char SYMBOL_ASCII[SYMBOL_COUNT + 1] FRC_PROGMEM = " u.x -- -HP";
+static const char SYMBOL_ASCII[SYMBOL_COUNT + 1] FRC_PROGMEM = " u.x -- -HP^";
 
 /* Shared by frc_to_ascii below and by the scanner of frc_parse_date. */
 uint8_t frc_i_utf8_decode(const char *s, uint32_t *cp)

@@ -319,7 +319,7 @@ static void test_literals(void)
     CHECK(frc_format_level_in_unit(6, FRC_UNIT_BLINK, text, sizeof text) > 0);
     CHECK_STR(text, "58" NNBSP "500" NU);
     CHECK(frc_format_level_in_unit(6, FRC_UNIT_FLAVON, text, sizeof text) > 0);
-    CHECK_STR(text, "2" NNBSP "340" LAMBDA);
+    CHECK_STR(text, "900" LAMBDA);
     CHECK(frc_format_level_in_unit(6, FRC_UNIT_PREON, text, sizeof text) > 0);
     CHECK_STR(text, "36" IOTA);
     CHECK(frc_format_level_in_unit(6, FRC_UNIT_HELION, text, sizeof text) > 0);
@@ -337,9 +337,9 @@ static void test_literals(void)
     CHECK(frc_format_level_rate(12, 0, text, sizeof text) > 0);
     CHECK_STR(text, "1 pB");
     CHECK(frc_format_level_rate(11, 0, text, sizeof text) > 0);
-    CHECK_STR(text, "1 per 5 Blinks");     /* mu: design ruling 3 */
+    CHECK_STR(text, "1 per 13 Blinks");    /* mu: design ruling 3 */
     CHECK(frc_format_level_rate(10, 0, text, sizeof text) > 0);
-    CHECK_STR(text, "1 per 25 Blinks");    /* the Flavon */
+    CHECK_STR(text, "1 per 65 Blinks");    /* the Flavon */
     CHECK(frc_format_level_rate(9, 0, text, sizeof text) > 0);
     CHECK_STR(text, "1 per 325 Blinks");
     CHECK(frc_format_level_rate(6, 0, text, sizeof text) > 0);
@@ -359,7 +359,7 @@ static void test_literals(void)
     CHECK_STR(text, "2" NNBSP "772 pB");
     /* below 1 000 000 in full whatever is asked; from there a power of ten */
     CHECK(frc_format_level_rate(19, 2, text, sizeof text) > 0);
-    CHECK_STR(text, "900" NNBSP "900 pB");
+    CHECK_STR(text, "346" NNBSP "500 pB");
     CHECK(frc_format_level_rate(20, 0, text, sizeof text) > 0);
     CHECK_STR(text, "4" NNBSP "504" NNBSP "500 pB");
     CHECK(frc_format_level_rate(20, 4, text, sizeof text) > 0); /* 4.5045: the tie goes to the even digit */
@@ -397,16 +397,19 @@ static void test_literals(void)
     CHECK_STR(text, "1.00" OMICRON "2");
     /* one Helion of light in a bounded medium, of sound in diamond, in air, of chemical transport */
     CHECK(frc_format_light_span(6, frc_medium_speed(FRC_MEDIUM_BOUNDED), 0, text, sizeof text) > 0);
-    CHECK_STR(text, "24" IOTA " 1" LAMBDA);
+    CHECK_STR(text, "24" IOTA " 26" NU);
     CHECK(frc_format_light_span(6, frc_medium_speed(FRC_MEDIUM_DIAMOND), 0, text, sizeof text) > 0);
     CHECK_STR(text, "3.5" NU);
     CHECK(frc_format_light_span(6, frc_medium_speed(FRC_MEDIUM_AIR), 1, text, sizeof text) > 0);
     CHECK_STR(text, "5.15" OMICRON " light");
     CHECK(frc_format_light_span(6, frc_medium_speed(FRC_MEDIUM_CHEMICAL), 1, text, sizeof text) > 0);
     CHECK_STR(text, "6.15" CHI " light");
-    /* two digits before the point; below the last rung */
+    /* one Blink of sound in diamond; two digits before the point (0.14 Blinks are 10.8
+     * omicron, below the 11 of its parent); below the last rung */
     CHECK(frc_format_light_span(12, frc_medium_speed(FRC_MEDIUM_DIAMOND), 0, text, sizeof text) > 0);
-    CHECK_STR(text, "10.8" TAU);
+    CHECK_STR(text, "4.16" TAU);
+    CHECK(frc_format_light_span(12, speed_of(108 * C_M_PER_S, 770), 0, text, sizeof text) > 0);
+    CHECK_STR(text, "10.8" OMICRON);
     CHECK(frc_format_light_span(57, frc_medium_speed(FRC_MEDIUM_CHEMICAL), 0, text, sizeof text) > 0);
     CHECK_STR(text, "8.35 " TIMES " 10\xE2\x81\xBB\xE2\x81\xB8 " OMICRON "2");
     CHECK(frc_format_light_span(57, frc_medium_speed(FRC_MEDIUM_CHEMICAL), 1, text, sizeof text) > 0);
@@ -421,12 +424,12 @@ static void test_literals(void)
     /* exactly 1.05 Blinks: the tie of the span's decimal is read from the exact value */
     CHECK(frc_format_light_span(12, speed_of(105 * C_M_PER_S, 100), 0, text, sizeof text) > 0);
     CHECK_STR(text, "1.1" NU);
-    /* exactly 2.5 Blinks, from the Blink and from the mu: the rest of the span is two whole quarter
-     * Blinks and nothing over, and must be read as that (not as one quarter and a whole one more) */
+    /* exactly 2.5 Blinks from the Blink, and 6.5 from half a mu: the rest of the span is two whole
+     * quarter Blinks and nothing over, and must be read as that (not as one quarter and a whole one more) */
     CHECK_EQ_I64(frc_format_light_span(12, speed_of(5 * C_M_PER_S, 2), 0, text, sizeof text), 5);
     CHECK_STR(text, "2.5" NU);
     CHECK(frc_format_light_span(11, speed_of(C_M_PER_S, 2), 0, text, sizeof text) > 0);
-    CHECK_STR(text, "2.5" NU);
+    CHECK_STR(text, "6.5" NU);
     CHECK(frc_format_light_span(12, speed_of(19 * C_M_PER_S, 2), 1, text, sizeof text) > 0);
     CHECK_STR(text, "9.5" NU " light");
     /* a quarter and three quarters: 2.25 is a tie of the decimal and goes up */
@@ -1127,7 +1130,8 @@ static void test_ascii(void)
     CHECK(frc_format_light_span(57, frc_medium_speed(FRC_MEDIUM_CHEMICAL), 1, text, sizeof text) > 0);
     CHECK(frc_to_ascii(text, ascii, sizeof ascii) > 0);
     CHECK_STR(ascii, "8.35 x 10^-8 o2 light");
-    CHECK(frc_format_light_span(12, speed_of(1295 * C_M_PER_S, UINT64_C(18018000)), 0, text, sizeof text) > 0);
+    /* 4.995 tau, the tie, goes to the even 5.00 = one sigma */
+    CHECK(frc_format_light_span(12, speed_of(999 * C_M_PER_S, UINT64_C(13860000)), 0, text, sizeof text) > 0);
     CHECK_STR(text, "1.00" SIGMA);
     CHECK(frc_to_ascii(text, ascii, sizeof ascii) > 0);
     CHECK_STR(ascii, "1.00s");
@@ -1335,8 +1339,8 @@ static void test_rulings_and_places(void)
     TEST_SECTION("frc_format_unit_in_parent: every unit");
     {
         static const char *const in_parent[FRC_UNIT_COUNT] = {
-            NULL, "5 in \xCE\xB1", "13 in \xCE\xB2", "5 in \xCE\xB3", "5 in \xCE\xB4",
-            "77 in \xCE\xB5", "36 in " ETA, "65 in " IOTA, "25 in " LAMBDA};
+            NULL, "5 in \xCE\xB1", "5 in \xCE\xB2", "5 in \xCE\xB3", "13 in \xCE\xB4",
+            "77 in \xCE\xB5", "36 in " ETA, "25 in " IOTA, "65 in " LAMBDA};
         for (i = 0; i < 256; i++) {
             tree_level = (uint8_t)i;
             if (i >= 1 && i < FRC_UNIT_COUNT) {
@@ -1375,7 +1379,7 @@ static void test_rulings_and_places(void)
     CHECK_EQ_U64(longest, 428); /* fractonica.h: level 62, 428 bytes + NUL */
     tree_level = 6;
     CHECK(frc_format_prefix_factors(6, text, sizeof text) > 0);
-    CHECK_STR(text, "125" NNBSP "125 = 5 " MIDDOT " 13 " MIDDOT " 5 " MIDDOT " 5 " MIDDOT " 7 " MIDDOT " 11");
+    CHECK_STR(text, "125" NNBSP "125 = 5 " MIDDOT " 5 " MIDDOT " 5 " MIDDOT " 13 " MIDDOT " 7 " MIDDOT " 11");
     CHECK(frc_format_prefix_factors(0, text, sizeof text) == 1);
     CHECK_STR(text, "1");
     CHECK(frc_format_prefix_factors(1, text, sizeof text) > 0);

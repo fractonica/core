@@ -40,6 +40,7 @@ set(FRACTONICA_SOURCES
     src/frc_span.c
     src/frc_sync.c
     src/frc_text.c
+    src/frc_wave.c
 )
 
 # ---------------------------------------------------------------------------

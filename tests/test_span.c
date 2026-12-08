@@ -199,17 +199,17 @@ static size_t bounded_length(const char *s, size_t limit)
 static void test_spec_vectors(void)
 {
     /* S15.4: "depths 1-5, 7, 9, 11 and 13 are one unit each. The depths
-     * between are whole counts of the next unit: ζ = 11η, θ = 4ι, κ = 13λ,
-     * μ = 5ν, and ξ = 0.14ν." By LEVEL = depth - 1. */
+     * between are whole counts of the next unit: ζ = 11η, θ = 4ι, κ = 5λ,
+     * μ = 13ν, and ξ = 0.14ν." By LEVEL = depth - 1. */
     static const char *const CYCLE_LENGTH[14] = {
         "1\xCE\xB1", "1\xCE\xB2", "1\xCE\xB3", "1\xCE\xB4", "1" EPS, "11" ETA, "1" ETA,
-        "4" IOTA,    "1" IOTA,    "13" LAMBDA, "1" LAMBDA,  "5" NU,  "1" NU,   "0.14" NU};
-    /* S15.5: "5ν (5×), λ (25×), 13λ (325×), ι (1,625×), 4ι (6,500×),
+        "4" IOTA,    "1" IOTA,    "5" LAMBDA,  "1" LAMBDA,  "13" NU, "1" NU,   "0.14" NU};
+    /* S15.5: "13ν (13×), λ (65×), 5λ (325×), ι (1,625×), 4ι (6,500×),
      * η (58,500×), 11η (643,500×), then ε, δ, γ per Blink" */
-    static const uint64_t FACTOR[FRC_RATE_COUNT] = {1,     5,      25,      325,      1625,     6500,
-                                                    58500, 643500, 4504500, 22522500, 112612500};
+    static const uint64_t FACTOR[FRC_RATE_COUNT] = {1,     13,     65,      325,      1625,     6500,
+                                                    58500, 643500, 4504500, 58558500, 292792500};
     static const char *const LABEL[FRC_RATE_COUNT] = {
-        "real time",        "5" NU " per Blink", LAMBDA " per Blink",   "13" LAMBDA " per Blink",
+        "real time",        "13" NU " per Blink", LAMBDA " per Blink",  "5" LAMBDA " per Blink",
         IOTA " per Blink",  "4" IOTA " per Blink", ETA " per Blink",    "11" ETA " per Blink",
         EPS " per Blink",   "\xCE\xB4 per Blink", "\xCE\xB3 per Blink"};
     frc_span_t span;
@@ -219,11 +219,11 @@ static void test_spec_vectors(void)
     uint8_t level, i;
 
     TEST_SECTION("SPEC S15.6: the span at A");
-    /* "At A the depth-7 end is 3,372.428 s away, which is the span 6ι 43λ" */
+    /* "At A the depth-7 end is 3,372.428 s away, which is the span 6ι 16λ" */
     CHECK_EQ_I64(frc_span_between(CAT, FRC_TIME_FROM_MS(INT64_C(1791460800000)),
                                   FRC_TIME_FROM_MS(INT64_C(1791460800000) + 3372428), &span), FRC_OK);
-    expect_span_text(span, 0, "6" IOTA " 43" LAMBDA);
-    expect_span_text(span, 2, "6" IOTA " 43" LAMBDA);
+    expect_span_text(span, 0, "6" IOTA " 16" LAMBDA);
+    expect_span_text(span, 2, "6" IOTA " 16" LAMBDA);
     CHECK_EQ_I64(frc_span_between(CAT, ORACLE_NOTATION_S15_6_SPAN_T1_US, ORACLE_NOTATION_S15_6_SPAN_T2_US, &span),
                  FRC_OK);
     expect_span_text(span, 2, ORACLE_NOTATION_S15_6_SPAN_TEXT);
@@ -233,11 +233,11 @@ static void test_spec_vectors(void)
         CHECK_EQ_I64(frc_span_of_level(level, &span), FRC_OK);
         expect_span_text(span, 2, CYCLE_LENGTH[level]);
     }
-    /* S15.1: Alpha 5 Beta 13 Gamma 5 Delta 5 Nuclide 77 Helion 36 Preon 65 Flavon 25 Blink */
+    /* S15.1: Alpha 5 Beta 5 Gamma 5 Delta 13 Nuclide 77 Helion 36 Preon 25 Flavon 65 Blink */
     CHECK_EQ_I64(frc_span_of_level(0, &span), FRC_OK);
-    CHECK_EQ_U64(span.blinks, UINT64_C(5) * 13 * 5 * 5 * 77 * 36 * 65 * 25);
+    CHECK_EQ_U64(span.blinks, UINT64_C(5) * 5 * 5 * 13 * 77 * 36 * 25 * 65);
     CHECK_EQ_I64(frc_span_of_level(6, &span), FRC_OK);
-    CHECK_EQ_U64(span.blinks, 36 * 65 * 25);
+    CHECK_EQ_U64(span.blinks, 36 * 25 * 65);
 
     TEST_SECTION("SPEC S15.5: presets and pB");
     for (i = 0; i < FRC_RATE_COUNT; i++) {
@@ -402,7 +402,7 @@ static void test_span_between(void)
     CHECK_EQ_U64(span.frac, 0);
     CHECK_EQ_U64(span.negative, 0);
     expect_span_text(span, 2, "17\xCE\xB1 1\xCE\xB2");
-    expect_span_text(span, 9, "17\xCE\xB1 1\xCE\xB2 3\xCE\xB3 1\xCE\xB4 1" EPS " 19" ETA " 9" IOTA);
+    expect_span_text(span, 9, "17\xCE\xB1 1\xCE\xB2 1\xCE\xB3 1\xCE\xB4 3" EPS " 19" ETA " 9" IOTA);
     CHECK_EQ_I64(frc_span_between(CAT, last, first, &span), FRC_OK);
     CHECK_EQ_U64(span.blinks, UINT64_C(69) * BLINKS_PER_SAROS);
     CHECK_EQ_U64(span.negative, 1);
@@ -686,18 +686,18 @@ static void test_time_grain(void)
     TEST_SECTION("time grain: adjacent dates are one unit apart");
     /* The stamps of SPEC vector A's Preon and the next one. Each instant is
      * the first microsecond of its Preon; measured without the grain the pair
-     * is 3 * 10^-7 Blink short of 1625 and reads "64λ 24ν". */
-    t1 = time_of_stamp("\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#9 \xCE\xB4#3 \xCE\xB5#5 34\xCE\xB7 29\xCE\xB9");
-    t2 = time_of_stamp("\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#9 \xCE\xB4#3 \xCE\xB5#5 34\xCE\xB7 30\xCE\xB9");
+     * is 3 * 10^-7 Blink short of 1625 and reads "24λ 64ν". */
+    t1 = time_of_stamp("\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#4 \xCE\xB4#2 \xCE\xB5#7 34\xCE\xB7 29\xCE\xB9");
+    t2 = time_of_stamp("\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#4 \xCE\xB4#2 \xCE\xB5#7 34\xCE\xB7 30\xCE\xB9");
     CHECK_EQ_I64(t1, INT64_C(1791460635689016));
     CHECK_EQ_I64(t2, INT64_C(1791461140937436));
     expect_exact_span(CAT, t1, t2, 1625, 0, "29 Preons -> 30 Preons", 8);
     CHECK_EQ_I64(frc_span_between(CAT, t1, t2, &span), FRC_OK);
     expect_span_text(span, 2, "1" IOTA);
     /* one Helion on, and one Blink on */
-    t2 = time_of_stamp("\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#9 \xCE\xB4#3 \xCE\xB5#5 35\xCE\xB7 29\xCE\xB9");
+    t2 = time_of_stamp("\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#4 \xCE\xB4#2 \xCE\xB5#7 35\xCE\xB7 29\xCE\xB9");
     expect_exact_span(CAT, t1, t2, 58500, 0, "34th Helion -> 35th Helion", 6);
-    t2 = time_of_stamp("\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#9 \xCE\xB4#3 \xCE\xB5#5 34\xCE\xB7 29\xCE\xB9 0\xCE\xBB 1\xCE\xBD");
+    t2 = time_of_stamp("\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#4 \xCE\xB4#2 \xCE\xB5#7 34\xCE\xB7 29\xCE\xB9 0\xCE\xBB 1\xCE\xBD");
     expect_exact_span(CAT, t1, t2, 1, 0, "one Blink on", 12);
 
     TEST_SECTION("time grain: a cycle's start -> end is its length (levels 0..12)");
@@ -858,10 +858,10 @@ static void test_time_grain(void)
         CHECK(span.blinks == 2 * BLINKS_PER_SAROS && span.frac == 0);
     }
     /* a millisecond is a thousand grains: a span 1 ms short of a Preon stays short */
-    t = time_of_stamp("\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#9 \xCE\xB4#3 \xCE\xB5#5 34\xCE\xB7 29\xCE\xB9");
+    t = time_of_stamp("\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#4 \xCE\xB4#2 \xCE\xB5#7 34\xCE\xB7 29\xCE\xB9");
     CHECK_EQ_I64(frc_span_between(CAT, t, t + 505248420 - 1000, &span), FRC_OK);
     CHECK(frc_format_span(&span, 2, text, sizeof text) > 0);
-    CHECK_STR(text, "64" LAMBDA " 24" NU);
+    CHECK_STR(text, "24" LAMBDA " 64" NU);
     /* The window is one microsecond wide on each side, no more. This pair
      * measures 0.024 us under the Preon (the review's "frac 4294966958"):
      * one microsecond earlier it is 1.024 us under and stays short; one
@@ -1089,7 +1089,7 @@ static void test_span_parts_and_text(void)
 
     TEST_SECTION("frc_span_parts by hand");
     /* SPEC S15.4: "a span reads 3η 5λ, never 3η 0ι 5λ" */
-    span = span_of(0, 3 * 58500 + 5 * 25, 0);
+    span = span_of(0, 3 * 58500 + 5 * 65, 0);
     n = frc_span_parts(&span, 2, 0, parts);
     CHECK(n == 2 && parts[0].unit == FRC_UNIT_HELION && parts[0].count == 3 && parts[1].unit == FRC_UNIT_FLAVON &&
           parts[1].count == 5);
@@ -1116,7 +1116,7 @@ static void test_span_parts_and_text(void)
     span = span_of(0, UINT64_C(7319812500) - 1, 0);
     n = frc_span_parts(&span, 200, 1, parts);
     CHECK_EQ_U64(n, 8); /* β .. ν */
-    CHECK(parts[0].unit == FRC_UNIT_BETA && parts[0].count == 4 && parts[7].unit == FRC_UNIT_BLINK && parts[7].count == 24);
+    CHECK(parts[0].unit == FRC_UNIT_BETA && parts[0].count == 4 && parts[7].unit == FRC_UNIT_BLINK && parts[7].count == 64);
     /* nothing to write into */
     memset(parts, 0xEE, sizeof parts);
     CHECK_EQ_U64(frc_span_parts(&span, 0, 0, parts), 0);
@@ -1125,8 +1125,8 @@ static void test_span_parts_and_text(void)
     CHECK_EQ_U64(frc_span_parts(&span, 2, 0, NULL), 0);
 
     TEST_SECTION("frc_format_span by hand");
-    /* fractonica.h: "6ι 43λ", "3η 5λ", "−2ε 5η", "2.6ν", "0.14ν" */
-    expect_span_text(span_of(0, 6 * 1625 + 43 * 25 + 21, 0), 2, "6" IOTA " 43" LAMBDA);
+    /* fractonica.h: "6ι 16λ", "3η 5λ", "−2ε 5η", "2.6ν", "0.14ν" */
+    expect_span_text(span_of(0, 6 * 1625 + 16 * 65 + 21, 0), 2, "6" IOTA " 16" LAMBDA);
     expect_span_text(span_of(1, 2 * 4504500 + 5 * 58500, 12345), 2, MINUS "2" EPS " 5" ETA);
     expect_span_text(span_of(0, 2, frac_of(6, 10) + 1), 2, "2.6" NU);
     expect_span_text(span_of(0, 0, frac_of(14, 100) + 1), 2, "0.14" NU);
@@ -1176,19 +1176,20 @@ static void test_span_parts_and_text(void)
     /* from 10 Blinks on the decimal is gone: whole counts only */
     expect_span_text(span_of(0, 10, 0xFFFFFFFFu), 2, "10" NU);
     expect_span_text(span_of(0, 24, 0xFFFFFFFFu), 2, "24" NU);
-    expect_span_text(span_of(0, 25, 0), 2, "1" LAMBDA);
-    expect_span_text(span_of(0, 26, 0x80000000u), 2, "1" LAMBDA " 1" NU);
-    expect_span_text(span_of(0, 26, 0x80000000u), 1, "1" LAMBDA);
+    expect_span_text(span_of(0, 64, 0xFFFFFFFFu), 2, "64" NU);
+    expect_span_text(span_of(0, 65, 0), 2, "1" LAMBDA);
+    expect_span_text(span_of(0, 66, 0x80000000u), 2, "1" LAMBDA " 1" NU);
+    expect_span_text(span_of(0, 66, 0x80000000u), 1, "1" LAMBDA);
     /* a Blink count below 10 behind a larger unit stays whole */
-    expect_span_text(span_of(0, 25 + 2, frac_of(6, 10)), 2, "1" LAMBDA " 2" NU);
+    expect_span_text(span_of(0, 65 + 2, frac_of(6, 10)), 2, "1" LAMBDA " 2" NU);
     /* precision */
-    span = span_of(0, UINT64_C(7319812500) * 3 + UINT64_C(1463962500) * 2 + 112612500 * 7 + 22522500 * 4 +
-                          4504500 * 3 + 58500 * 76 + 1625 * 35 + 25 * 64 + 24, 0);
+    span = span_of(0, UINT64_C(7319812500) * 3 + UINT64_C(1463962500) * 2 + 292792500 * 4 + 58558500 * 4 +
+                          4504500 * 7 + 58500 * 76 + 1625 * 35 + 65 * 24 + 64, 0);
     expect_span_text(span, 1, "3\xCE\xB1");
     expect_span_text(span, 2, "3\xCE\xB1 2\xCE\xB2");
     expect_span_text(span, 0, "3\xCE\xB1 2\xCE\xB2");
-    expect_span_text(span, 9, "3\xCE\xB1 2\xCE\xB2 7\xCE\xB3 4\xCE\xB4 3" EPS " 76" ETA " 35" IOTA " 64" LAMBDA " 24" NU);
-    expect_span_text(span, 255, "3\xCE\xB1 2\xCE\xB2 7\xCE\xB3 4\xCE\xB4 3" EPS " 76" ETA " 35" IOTA " 64" LAMBDA " 24" NU);
+    expect_span_text(span, 9, "3\xCE\xB1 2\xCE\xB2 4\xCE\xB3 4\xCE\xB4 7" EPS " 76" ETA " 35" IOTA " 24" LAMBDA " 64" NU);
+    expect_span_text(span, 255, "3\xCE\xB1 2\xCE\xB2 4\xCE\xB3 4\xCE\xB4 7" EPS " 76" ETA " 35" IOTA " 24" LAMBDA " 64" NU);
     /* counts are plain digits, never grouped */
     expect_span_text(span_of(1, UINT64_MAX, 0xFFFFFFFFu), 2, MINUS "2520111556\xCE\xB1 3\xCE\xB2");
 
@@ -1199,7 +1200,7 @@ static void test_span_parts_and_text(void)
     edge_span = span;
     edge_span.negative = 1;
     CHECK_EVERY_SIZE(CALL_SPAN_2, MINUS "3\xCE\xB1 2\xCE\xB2");
-    CHECK_EVERY_SIZE(CALL_SPAN_9, MINUS "3\xCE\xB1 2\xCE\xB2 7\xCE\xB3 4\xCE\xB4 3" EPS " 76" ETA " 35" IOTA " 64" LAMBDA " 24" NU);
+    CHECK_EVERY_SIZE(CALL_SPAN_9, MINUS "3\xCE\xB1 2\xCE\xB2 4\xCE\xB3 4\xCE\xB4 7" EPS " 76" ETA " 35" IOTA " 24" LAMBDA " 64" NU);
     edge_span = span_of(1, 0, frac_of(123, 100000) + 1);
     CHECK_EVERY_SIZE(CALL_SPAN_2, MINUS "0.0012" NU);
     edge_span = span_of(0, 0, 429497);
@@ -1325,11 +1326,11 @@ static void test_per_blink(void)
             }
         }
         /* "FRC_ERR_OVERFLOW when the value does not fit (level > 30 or so)":
-         * P(35) / P(12) = 1.828e19 is the last below 2^64 = 1.845e19 */
+         * P(35) / P(12) = 7.031e18 is the last below 2^64 = 1.845e19 (P(36) / P(12) = 9.140e19) */
         CHECK_EQ_I64(overflowed, level > 35);
     }
     CHECK_EQ_I64(frc_level_per_blink(35, &num, &den), FRC_OK);
-    CHECK_EQ_U64(num, UINT64_C(18279729693225000000));
+    CHECK_EQ_U64(num, UINT64_C(7030665266625000000));
     CHECK_EQ_I64(frc_level_per_blink(36, &num, &den), FRC_ERR_OVERFLOW);
     CHECK_EQ_I64(frc_level_per_blink(FRC_LEVEL_COUNT, &num, &den), FRC_ERR_ARG);
     CHECK_EQ_I64(frc_level_per_blink(255, &num, &den), FRC_ERR_ARG);
@@ -1454,11 +1455,11 @@ static void test_signed_and_in_unit(void)
     uint8_t max_parts, unit;
 
     TEST_SECTION("frc_format_span_signed: the sign of frc_format_span, and a plus");
-    expect_span_text(span_of(0, 6 * 1625 + 43 * 25, 0), 2, "6" IOTA " 43" LAMBDA);
-    signed_span = span_of(0, 6 * 1625 + 43 * 25, 0);
+    expect_span_text(span_of(0, 6 * 1625 + 16 * 65, 0), 2, "6" IOTA " 16" LAMBDA);
+    signed_span = span_of(0, 6 * 1625 + 16 * 65, 0);
     CHECK(frc_format_span_signed(&signed_span, 0, text, sizeof text) > 0);
-    CHECK_STR(text, "+6" IOTA " 43" LAMBDA);
-    signed_span = span_of(1, 20 * 1625 + 21 * 25, 0);
+    CHECK_STR(text, "+6" IOTA " 16" LAMBDA);
+    signed_span = span_of(1, 20 * 1625 + 21 * 65, 0);
     CHECK(frc_format_span_signed(&signed_span, 0, text, sizeof text) > 0);
     CHECK_STR(text, MINUS "20" IOTA " 21" LAMBDA);
     signed_span = span_of(0, 0, 0);
@@ -1490,19 +1491,19 @@ static void test_signed_and_in_unit(void)
         }
     }
     signed_span = span_of(0, UINT64_C(2520111555) * UINT64_C(7319812500) + 4 * UINT64_C(1463962500)
-                             + 12 * UINT64_C(112612500) + 4 * UINT64_C(22522500) + 4 * UINT64_C(4504500)
-                             + 76 * UINT64_C(58500) + 35 * 1625 + 64 * 25 + 24, 0);
-    CHECK_EVERY_SIZE(CALL_SIGNED, "+2520111555" "\xCE\xB1" " 4" "\xCE\xB2" " 12" "\xCE\xB3" " 4" "\xCE\xB4"
-                                  " 4" EPS " 76" ETA " 35" IOTA " 64" LAMBDA " 24" NU);
+                             + 4 * UINT64_C(292792500) + 4 * UINT64_C(58558500) + 12 * UINT64_C(4504500)
+                             + 76 * UINT64_C(58500) + 35 * 1625 + 24 * 65 + 64, 0);
+    CHECK_EVERY_SIZE(CALL_SIGNED, "+2520111555" "\xCE\xB1" " 4" "\xCE\xB2" " 4" "\xCE\xB3" " 4" "\xCE\xB4"
+                                  " 12" EPS " 76" ETA " 35" IOTA " 24" LAMBDA " 64" NU);
     signed_span.negative = 1;
     CHECK(frc_format_span_signed(&signed_span, 9, text, sizeof text) == 52); /* the longest text */
     CHECK_REFUSED_SPAN(CALL_SIGNED_NULL);
 
     TEST_SECTION("frc_format_span_in_unit: whole units, cut toward zero");
-    signed_span = span_of(1, 6236 * 25 + 24, 0xFFFFFFFFu); /* -6 236.99 Flavons */
+    signed_span = span_of(1, 6236 * 65 + 64, 0xFFFFFFFFu); /* -6 236.99 Flavons */
     in_unit_unit = FRC_UNIT_FLAVON;
     CHECK_EVERY_SIZE(CALL_IN_UNIT, MINUS "6" NNBSP "236" LAMBDA);
-    signed_span = span_of(0, 24, 0xFFFFFFFFu);
+    signed_span = span_of(0, 64, 0xFFFFFFFFu);
     CHECK(frc_format_span_in_unit(&signed_span, FRC_UNIT_FLAVON, text, sizeof text) > 0);
     CHECK_STR(text, "0" LAMBDA);
     signed_span.negative = 1;

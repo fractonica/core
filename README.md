@@ -7,7 +7,7 @@ arcs with two large glyphs in the centre, and beside it the reading
 ε#5 34η 29ι, the four larger cycles (Alpha Hexafracton to Delta Trifracton),
 the solar sync and the next thresholds.](docs/hero.jpg)
 
-*The core's reading at SPEC test vector A (2026-10-08T12:00:00Z), drawn by the web client in pure mode.*
+*The reading at SPEC test vector A (2026-10-08T12:00:00Z) under SPEC 2.x, drawn by the web client in pure mode. Under SPEC 3.0.0 the core reads ε#7 34η 29ι there, in Delta Difracton.*
 
 ## What it is
 
@@ -71,7 +71,7 @@ git clone https://github.com/fractonica/web.git     # or ios, or esp32
 
 ## Status
 
-Library version 0.2.0. It implements SPEC 2.2.0.
+Library version 0.2.0; the main branch implements SPEC 3.0.0 (unreleased changes in CHANGELOG.md).
 The test suite runs on the host and as 32-bit WebAssembly under node.
 The core runs in the live web clock and in the iOS app.
 It is compiled and its symbols are checked for Xtensa, RISC-V, Cortex-M and AVR,

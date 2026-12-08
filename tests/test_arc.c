@@ -257,10 +257,15 @@ static void test_arc_point(void)
 }
 
 /* Everything the header promises about the m children of one carrier. `tolerance` is
- * relative to the carrier's radius (the header's "within 1e-4 relative"). */
+ * relative to the carrier's radius (the header's "within 1e-4 relative"), plus two
+ * float ulps of the largest coordinate a point on the carrier can have: a carrier
+ * five levels down is so small next to its distance from the origin (radius 0.0012
+ * at x = 2.8) that one ulp of x is 2e-4 of its radius, and no float can do better. */
 static void check_children(const frc_arc_t *parent, uint8_t m, double tolerance)
 {
-    double scale = (double)parent->radius, eps = tolerance * scale;
+    double scale = (double)parent->radius;
+    double reach = fmax(fabs((double)parent->cx), fabs((double)parent->cy)) + scale;
+    double eps = tolerance * scale + 2.0 * FLT_EPSILON * reach;
     double delta = (double)parent->sweep / m, half = fabs(delta) / 2;
     uint8_t j;
     int odd;
@@ -319,7 +324,7 @@ static void check_children(const frc_arc_t *parent, uint8_t m, double tolerance)
 
 static void test_children(void)
 {
-    static const uint8_t SEQUENCE[FRC_SEQUENCE_LENGTH] = {5, 13, 5, 5, 7, 11, 9, 4};
+    static const uint8_t SEQUENCE[FRC_SEQUENCE_LENGTH] = {5, 5, 5, 13, 7, 11, 9, 4};
     frc_arc_t carrier;
     uint8_t m;
     int i;

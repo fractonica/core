@@ -1,16 +1,18 @@
 /*
  * frc_notation.c - how a moment is SAID in Fractonica terms: dates and stamps,
- * fracton ordinals, cycle names and Pentad names.
+ * fracton ordinals, cycle names, the names of Helions and Pentad names.
  *
  * Implements SPEC S15.1 - S15.3 (units, names of major periods, counts,
- * ordinals and the date) and the wording of S7.5 (Pentads). The reference
- * for every string is reference/js/src/core/pure.js (dateText, clockText,
- * stamp, pentadText, cycleName, cycleShort, countsAtStart).
+ * ordinals and the date), S15.7 (the names of Helions) and the wording of
+ * S7.5 (Pentads). The reference for every string but the Helions' names is
+ * reference/js/src/core/pure.js (dateText, clockText, stamp, pentadText,
+ * cycleName, cycleShort, countsAtStart); those are SPEC S15.7's table.
  *
  *   frc_date_at, frc_date_to_time      an instant <-> the nine numbers of a date
  *   frc_format_date, frc_parse_date    the four written forms, and reading them back
  *   frc_format_date_term               one term of the stamp: "ε#5", "34η"
  *   frc_format_ordinal                 "Trifracton"
+ *   frc_format_helion_name             "Jesse" (34)
  *   frc_format_cycle_name              "Delta Trifracton", "ε#2 5η 9ι"
  *   frc_format_pentad                  "Pentad II, 3rd Helion", "⬠II·3", "P2.3", "II"
  *
@@ -18,12 +20,12 @@
  *   A date is ONE number, the global Blink index B (the level-12 cycle index
  *   of S3.2), written in a mixed radix over the unit ladder of S15.1:
  *
- *       B = (((((((a*5 + b)*13 + g)*5 + d)*5 + e)*77 + h)*36 + i)*65 + l)*25 + n
+ *       B = (((((((a*5 + b)*5 + g)*5 + d)*13 + e)*77 + h)*36 + i)*25 + l)*65 + n
  *
  *   with one zero-based digit per unit, a (Alpha, global) .. n (Blink). The
  *   radix of a unit is how many of it make the next coarser unit
- *   (frc_unit_parts): 5 Beta, 13 Gamma, 5 Delta, 5 Nuclides, 77 Helions,
- *   36 Preons, 65 Flavons, 25 Blinks. This is the same reading as S15.3:
+ *   (frc_unit_parts): 5 Beta, 5 Gamma, 5 Delta, 13 Nuclides, 77 Helions,
+ *   36 Preons, 25 Flavons, 65 Blinks. This is the same reading as S15.3:
  *   eta = 11*local(5) + local(6) is the Helion's index among the 7*11 Helions
  *   of its Nuclide, and so on for the levels the ladder skips.
  *
@@ -80,6 +82,21 @@ static const char PENTAD_ASCII_NUMERALS[] FRC_PROGMEM = "PI\0PII\0PIII\0";
 /* 1st 2nd 3rd 4th 5th, by helion - 1; the parser accepts any of them. */
 static const char ORDINAL_SUFFIXES[] FRC_PROGMEM = "st\0nd\0rd\0th\0th\0";
 
+/* S15.7: the Helions' names, the generations of Luke 3:23-38 read forward
+ * from Adam (ESV spellings); a name Luke repeats carries a Roman numeral,
+ * counted from Adam ("Joseph I" .. "Joseph III"), so no two are alike. Name
+ * n-1 is the Helion numbered n in its Nuclide; a line is one zeta cycle, the
+ * 11 Helions of a seventh of it. */
+#define HELION_NAMES_COUNT 77
+static const char HELION_NAMES[] FRC_PROGMEM =
+    "Adam\0Seth\0Enos\0Cainan I\0Mahalaleel\0Jared\0Enoch\0Methuselah\0Lamech\0Noah\0Shem\0"
+    "Arphaxad\0Cainan II\0Shelah\0Eber\0Peleg\0Reu\0Serug\0Nahor\0Terah\0Abraham\0Isaac\0"
+    "Jacob\0Judah I\0Perez\0Hezron\0Arni\0Admin\0Amminadab\0Nahshon\0Sala\0Boaz\0Obed\0"
+    "Jesse\0David\0Nathan\0Mattatha\0Menna\0Melea\0Eliakim\0Jonam\0Joseph I\0Judah II\0Simeon\0"
+    "Levi I\0Matthat I\0Jorim\0Eliezer\0Joshua\0Er\0Elmadam\0Cosam\0Addi\0Melchi I\0Neri\0"
+    "Shealtiel\0Zerubbabel\0Rhesa\0Joanan\0Joda\0Josech\0Semein\0Mattathias I\0Maath\0Naggai\0Esli\0"
+    "Nahum\0Amos\0Mattathias II\0Joseph II\0Jannai\0Melchi II\0Levi II\0Matthat II\0Heli\0Joseph III\0Jesus\0";
+
 /* ------------------------------------------------------------------------- */
 /* The nine written numbers of a date                                         */
 /* ------------------------------------------------------------------------- */
@@ -98,8 +115,8 @@ static uint8_t field_radix(uint8_t unit)
     return unit == FRC_UNIT_ALPHA ? 0 : frc_unit_parts((frc_unit_t)(unit - 1));
 }
 
-/* 1 when `value` can be written for `unit`: beta 1..5, gamma 1..13, delta
- * 1..5, epsilon 1..5, eta 1..77, iota 0..35, lambda 0..64, nu 0..24; an
+/* 1 when `value` can be written for `unit`: beta 1..5, gamma 1..5, delta
+ * 1..5, epsilon 1..13, eta 1..77, iota 0..35, lambda 0..24, nu 0..64; an
  * Alpha is any ordinal that fits frc_date_t. */
 static int field_ok(uint8_t unit, uint32_t value)
 {
@@ -282,6 +299,22 @@ int frc_format_ordinal(uint16_t n, char *buf, size_t size)
 }
 
 /* ------------------------------------------------------------------------- */
+/* S15.7  frc_format_helion_name                                              */
+/* ------------------------------------------------------------------------- */
+
+int frc_format_helion_name(uint8_t number, char *buf, size_t size)
+{
+    frc_i_text_t w;
+
+    if (number < 1 || number > HELION_NAMES_COUNT) {
+        return frc_i_text_error(buf, size, FRC_ERR_ARG);
+    }
+    frc_i_text_init(&w, buf, size);
+    frc_i_text_nth(&w, HELION_NAMES, (uint8_t)(number - 1));
+    return frc_i_text_finish(&w);
+}
+
+/* ------------------------------------------------------------------------- */
 /* S15.3  frc_format_date                                                     */
 /* ------------------------------------------------------------------------- */
 
@@ -403,7 +436,7 @@ static uint8_t cycle_start(uint8_t level, uint64_t cycle, uint16_t field[FRC_UNI
 /* "11ν", or "11.43ν" for a start inside a Blink (pure.nuWithFrac: two
  * decimals, trailing zeros dropped as JavaScript prints a number). A start
  * within half a hundredth of the next Blink reads as that Blink, as in the
- * reference: 24.997 is written "25ν". */
+ * reference: 64.997 is written "65ν". */
 static void put_blinks_with_hundredths(frc_i_text_t *w, uint16_t blinks, uint8_t hundredths)
 {
     frc_i_text_decimal(w, (uint64_t)blinks * 100u + hundredths, 2);

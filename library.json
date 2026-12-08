@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/schema/library.json",
   "name": "fractonica-core",
   "version": "0.2.0",
-  "description": "The Fractonica clock core: an eclipse-anchored harmonic clock in dependency-free C99. Exact integer arithmetic, no heap, no libc, constant tables in flash. Implements SPEC 2.2.0.",
+  "description": "The Fractonica clock core: an eclipse-anchored harmonic clock in dependency-free C99. Exact integer arithmetic, no heap, no libc, constant tables in flash. Implements SPEC 3.0.0.",
   "license": "Apache-2.0",
   "keywords": [
     "clock",

@@ -1,8 +1,8 @@
 # Fractonica Clock Specification
 
-Version 2.2.0. Reference implementation: `fractonica.js` 2.0.0 (§1–§14); the time units and notation of §15 are implemented by the web client in `src/core/pure.js`; the spectral ladder and spatial units of §16 by the library's nominal scales (`F.period`, `F.frequency`, `F.length`, `F.media`) laid from an Alpha of four Saros.
+Version 3.0.0. Reference implementation: fractonica-core 0.3.0. The original implementation, `fractonica.js` 2.0.0 (§1–§14) with the web client's `src/core/pure.js` (§15), follows SPEC 2.x, whose factor sequence differs (§3.1); given the sequence of 3.0.0 (`F.create({sequence})`, `F.createScale({sequence})`) the library reads as this version does, and the core's test vectors are taken from it that way. The spectral ladder and spatial units of §16 are the library's nominal scales (`F.period`, `F.frequency`, `F.length`, `F.media`) laid from an Alpha of four Saros. The wave-digit arithmetic of §17 has no counterpart there.
 
-This document specifies an eclipse-anchored harmonic clock and its glyph display, independent of platform. It has everything needed to build a client (iOS, watchOS, web, embedded) that produces the same readings as the reference library and the Zepp watch face. Section 12 lists test vectors to check an implementation against.
+This document specifies an eclipse-anchored harmonic clock and its glyph display, independent of platform. It has everything needed to build a client (iOS, watchOS, web, embedded) that produces the same readings as the reference implementation. Section 12 lists test vectors to check an implementation against.
 
 Contents:
 
@@ -22,6 +22,7 @@ Contents:
 14. Reference data
 15. Time units and notation
 16. Spectral ladder and spatial units
+17. Wave-digit arithmetic
 
 ## 1. Concepts
 
@@ -31,8 +32,9 @@ Contents:
 - **Cycle**: one period at a given level. Each cycle is divided into the states of a **phase glyph**.
 - **Glyph**: a balanced-ternary drawing of a phase state. It has one or more **strokes** (trits) stacked on a vertical stem.
 - **Odometer**: two or more glyphs side by side. The left glyph is the coarse phase, and each glyph to its right runs a full cycle inside one state of its left neighbour.
+- **Wave digit**: a glyph state read as an amplitude with the sign of its derivative (the dot). Two wave digits combine by superposition, interference, scaling, and as a beat and a carrier (§17).
 - **Solar sync**: a run of N cycles at one level that nearly equals a whole number of days. The run is compared with real days, and the slow mismatch accumulates as **drift**.
-- **Major and minor periods**: depths 1–4 (α β γ δ, Alpha to Delta) are the **major** (ultrahelion) periods, said in words. Below them the **minor** (infrahelion) units Nuclide, Helion, Preon, Flavon and Blink take every other depth (5, 7, 9, 11, 13) and are said in letters and counts. §15 defines the notation.
+- **Major and minor periods**: depths 1–4 (α β γ δ, Alpha to Delta) are the **major** (ultrahelion) periods, said in words. Below them the **minor** (infrahelion) units Nuclide, Helion, Preon, Flavon and Blink take every other depth (5, 7, 9, 11, 13) and are said in letters and counts. Each of the 77 Helions of a Nuclide also has a name, Adam to Jesus (§15.7). §15 defines the notation.
 
 ## 2. Time base
 
@@ -94,11 +96,13 @@ After the fix, the mean of all 13,026 solar Saros intervals is 6585.3213 days, w
 The default factor sequence repeats:
 
 ```
-S = [5, 13, 5, 5, 7, 11, 9, 4]
+S = [5, 5, 5, 13, 7, 11, 9, 4]
 P(0) = 1,   P(L) = P(L−1) · S[(L−1) mod 8]
 ```
 
 A level-L cycle spans `4 / P(L)` Saros units. Level L contains `S[L mod 8]` cycles of level L+1. A level-L cycle has `S[(L−1) mod 8]` **siblings**, meaning cycles of its own level inside one level L−1 parent.
+
+Before version 3.0.0 the sequence was `[5, 13, 5, 5, 7, 11, 9, 4]`: a Beta held 13 Gammas and a Delta 5 Nuclides. Now a Beta holds 5 Gammas and a Delta 13 Nuclides. Only the levels with `L mod 8` = 2 or 3 (γ, δ, λ, μ, τ, υ, …) changed, each 2.6 times longer, and the sibling counts of the levels with `L mod 8` = 2 or 4. Every other `P(L)`, and so every other level, is as it was: the Nuclide, the Helion, the Preon and the Blink, the solar sync and the vectors of §12.
 
 ### 3.2 Cycle index and local index
 
@@ -115,17 +119,17 @@ These figures use the 2010–2028 Saros 141 interval. Lengths change slightly be
 |---|---|---|---|---|---|---|
 | 1 | 0 | α | Alpha | 1 | — | 72.12 y |
 | 2 | 1 | β | Beta | 5 | 5 | 14.42 y |
-| 3 | 2 | γ | Gamma | 65 | 13 | 1.11 y |
-| 4 | 3 | δ | Delta | 325 | 5 | 81.050 d |
-| 5 | 4 | ε | Nuclide | 1,625 | 5 | 16.210 d |
+| 3 | 2 | γ | Gamma | 25 | 5 | 2.885 y |
+| 4 | 3 | δ | Delta | 125 | 5 | 210.73 d |
+| 5 | 4 | ε | Nuclide | 1,625 | 13 | 16.210 d |
 | 6 | 5 | ζ | — | 11,375 | 7 | 2.316 d |
 | 7 | 6 | η | Helion | 125,125 | 11 | 5.052 h |
 | 8 | 7 | θ | — | 1,126,125 | 9 | 33.683 min |
 | 9 | 8 | ι | Preon | 4,504,500 | 4 | 8.421 min |
 | 10 | 9 | κ | — | 22,522,500 | 5 | 1.684 min |
-| 11 | 10 | λ | Flavon | 292,792,500 | 13 | 7.773 s |
-| 12 | 11 | μ | — | 1,463,962,500 | 5 | 1.555 s |
-| 13 | 12 | ν | Blink | 7,319,812,500 | 5 | 310.92 ms |
+| 11 | 10 | λ | Flavon | 112,612,500 | 5 | 20.21 s |
+| 12 | 11 | μ | — | 563,062,500 | 5 | 4.042 s |
+| 13 | 12 | ν | Blink | 7,319,812,500 | 13 | 310.92 ms |
 | 14 | 13 | ξ | — | 51,238,687,500 | 7 | 44.42 ms |
 
 The hierarchy goes on below depth 14. §16 lists all 63 depths, down to the edge of the Planck time, as periods, frequencies and lengths.
@@ -364,7 +368,7 @@ On iOS, rasterise with the same arithmetic at the device scale. For example, at 
 
 ## 10. Interaction and refresh
 
-- **Depth stepping:** tapping the top region moves to a longer period (depth − 1); tapping the bottom moves to a shorter one (depth + 1). Clamp the top depth to 2…11 on a watch and remember the choice. From depth 11 down, the sub glyph changes faster than about 50 ms (30 ms at depth 11, 6 ms at depth 12) and skips states on screen.
+- **Depth stepping:** tapping the top region moves to a longer period (depth − 1); tapping the bottom moves to a shorter one (depth + 1). Clamp the top depth to 2…11 on a watch and remember the choice. From depth 12 down, the sub glyph changes faster than about 50 ms (16 ms at depth 12, 1.2 ms at depth 13) and skips states on screen.
 - **Info:** a single tap in the middle shows the info labels for about 4 s. A double tap (two taps within 400 ms) toggles persistent period letters.
 - **Refresh:** recompute at the next state change of the finest visible glyph (from `nextTime`), or poll at a fraction of that interval, never faster than the display can show.
 - **Battery:** avoid animations such as blinking. The finer glyph already shows how soon the coarser one rolls over.
@@ -479,13 +483,13 @@ The ladder has two parts with a clear break between them.
 | Unit | Symbol | Depth | Made of | Mean length (§3.3) | Everyday analogue |
 |---|---|---|---|---|---|
 | Alpha | α | 1 | 5 Beta | 72.12 y | an era |
-| Beta | β | 2 | 13 Gamma | 14.42 y | |
-| Gamma | γ | 3 | 5 Delta | 1.11 y | a year |
-| Delta | δ | 4 | 5 Nuclide | 81.05 d | a month |
+| Beta | β | 2 | 5 Gamma | 14.42 y | |
+| Gamma | γ | 3 | 5 Delta | 2.885 y | a year |
+| Delta | δ | 4 | 13 Nuclide | 210.7 d | a month |
 | Nuclide | ε | 5 | 77 Helion (7 ζ × 11 η) | 16.21 d | a week |
 | **Helion** | η | 7 | 36 Preon (9 θ × 4 ι) | 5.052 h | an hour |
-| **Preon** | ι | 9 | 65 Flavon (5 κ × 13 λ) | 8.421 min | a minute |
-| **Flavon** | λ | 11 | 25 Blink (5 μ × 5 ν) | 7.773 s | a second |
+| **Preon** | ι | 9 | 25 Flavon (5 κ × 5 λ) | 8.421 min | a minute |
+| **Flavon** | λ | 11 | 65 Blink (5 μ × 13 ν) | 20.21 s | a second |
 | Blink | ν | 13 | — | 310.92 ms | the finest unit; one tick of real time |
 
 Helion, Preon and Flavon are the everyday units, used like hours, minutes and seconds. The Helion is the unit that locks to the Sun: 19 Helions make one solar sync of about 4 days (§7.2). The analogues are for orientation only; a client in Fractonica-only mode never shows them.
@@ -503,7 +507,7 @@ A major cycle is named by its level name and a **fracton ordinal**: its 1-based 
 | 5 | Pentafracton | 11 | Didecafracton | 17 | Heptadecafracton |
 | 6 | Hexafracton | 12 | Dodecafracton | 18 | Octadecafracton |
 
-So "Delta Trifracton" is the 3rd Delta of its Gamma. Saros 141 needs ordinals up to 18 for Alpha, 5 for Beta, 13 for Gamma and 5 for Delta. Only the four major levels have fracton names.
+So "Delta Trifracton" is the 3rd Delta of its Gamma. Saros 141 needs ordinals up to 18 for Alpha and 5 for Beta, Gamma and Delta. Only the four major levels have fracton names.
 
 The name is followed by the **quarter** the cycle is in, named by the threshold that ends it (§6.2):
 
@@ -526,11 +530,11 @@ Numbers in a reading are written in two forms:
 The minor reading of a moment is the Nuclide ordinal, the Helion's number and three counts, from the local indices of §3.2:
 
 ```
-ε  = local(4) + 1                       1 … 5    Nuclide inside its Delta
+ε  = local(4) + 1                       1 … 13   Nuclide inside its Delta
 η  = 11 · local(5) + local(6) + 1       1 … 77   the Helion's number in the Nuclide
 ι  = 4  · local(7) + local(8)           0 … 35   Preons completed in the Helion
-λ  = 13 · local(9) + local(10)          0 … 64   Flavons completed in the Preon
-ν  = 5  · local(11) + local(12)         0 … 24   Blinks completed in the Flavon
+λ  = 5  · local(9) + local(10)          0 … 24   Flavons completed in the Preon
+ν  = 13 · local(11) + local(12)         0 … 64   Blinks completed in the Flavon
 ```
 
 A **date** is the major periods in words, then the minor reading. Flavons and Blinks are optional, like seconds.
@@ -546,23 +550,23 @@ On screen a date **leads with its Pentad** (§7.5), as a civil date leads with t
 Trifracton Node ε#2 5η 5ι`, or with the short form, `⬠II δ#3 ε#2 5η 5ι`. The Pentad is implied by the rest, so the
 stamp below does not carry it and a parser reading a date ignores it.
 
-The letter forms omit the quarter words, which the counts imply. The full letter form is the **stamp**: it identifies a moment exactly and can be read back. The Nuclide ordinal is required because a Delta has 5 Nuclides but 4 quarters, so a quarter alone does not say which Nuclide a Helion count belongs to.
+The letter forms omit the quarter words, which the counts imply. The full letter form is the **stamp**: it identifies a moment exactly and can be read back. The Nuclide ordinal is required because a Delta has 13 Nuclides but 4 quarters, so a quarter alone does not say which Nuclide a Helion count belongs to.
 
-The basic reading on screen is the **Helion**: its number in the Nuclide and its phase as an odometer of two 2-stroke glyphs (§5 at depth 7, 256 states of about 71 s each). Preons and Flavons give the fine time.
+The basic reading on screen is the **Helion**: its number in the Nuclide, its name (§15.7) and its phase as an odometer of two 2-stroke glyphs (§5 at depth 7, 256 states of about 71 s each). Preons and Flavons give the fine time.
 
-A minor cycle has no name of its own; it is identified by where it starts in its Nuclide. For example, a depth-9 cycle is `ε#2 5η 9ι`, a depth-8 cycle `ε#2 5η 8ι` (θ starts on multiples of 4ι), and a depth-14 cycle `… 3.43ν` (finer than a Blink, so a decimal).
+Apart from the Helion's name (§15.7), a minor cycle has no name of its own; it is identified by where it starts in its Nuclide. For example, a depth-9 cycle is `ε#2 5η 9ι`, a depth-8 cycle `ε#2 5η 8ι` (θ starts on multiples of 4ι), and a depth-14 cycle `… 3.43ν` (finer than a Blink, so a decimal).
 
 ### 15.4 Spans
 
 A span is a list of counts over the ladder α β γ δ ε η ι λ ν, taken greedily from the largest unit that fits. Units with a zero count are skipped, so a span reads `3η 5λ`, never `3η 0ι 5λ`. Two non-zero parts are the default precision. Spans shorter than one Flavon that are led by the Blink keep a decimal (`2.6ν`, `0.14ν`). Measure spans in position, not in seconds, so they stay exact across Saros intervals.
 
-Exact cycle lengths: depths 1–5, 7, 9, 11 and 13 are one unit each. The depths between are whole counts of the next unit: ζ = `11η`, θ = `4ι`, κ = `13λ`, μ = `5ν`, and ξ = `0.14ν`.
+Exact cycle lengths: depths 1–5, 7, 9, 11 and 13 are one unit each. The depths between are whole counts of the next unit: ζ = `11η`, θ = `4ι`, κ = `5λ`, μ = `13ν`, and ξ = `0.14ν`.
 
 ### 15.5 Real time: Blinks and pB
 
 Real time is counted in **Blinks**; one Blink is the mean ν cycle, 310.92 ms.
 
-- **Speed.** A time-lapse rate r (displayed seconds per real second) is said as units per Blink: `r · T(ν) / T(unit)`. The natural presets are whole counts: `5ν` (5×), `λ` (25×), `13λ` (325×), `ι` (1,625×), `4ι` (6,500×), `η` (58,500×), `11η` (643,500×), then `ε`, `δ`, `γ` per Blink. Real time itself is one Blink per Blink.
+- **Speed.** A time-lapse rate r (displayed seconds per real second) is said as units per Blink: `r · T(ν) / T(unit)`. The natural presets are whole counts: `13ν` (13×), `λ` (65×), `5λ` (325×), `ι` (1,625×), `4ι` (6,500×), `η` (58,500×), `11η` (643,500×), then `ε`, `δ`, `γ` per Blink. Real time itself is one Blink per Blink.
 - **Frequency.** A frequency is said in **cycles per Blink (pB)**: `f_pB = f_Hz · T(ν)`. The true rates of the depths below the Blink are whole numbers: ξ 7, ο 77, π 693 and ρ 2,772 pB. A 110 Hz tone is 34.2 pB.
 
 ### 15.6 Test vectors
@@ -571,12 +575,39 @@ These use the vectors of §12. The Helion pair is the depth-7 odometer of §12, 
 
 | Vector | Full date | Short date | Helion pair |
 |---|---|---|---|
-| A | `Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Nonafracton Valley, Delta Trifracton End, ε#5 34η 29ι 21λ 3ν` | `Delta Trifracton End ε#5 34η 29ι` | [13, 0] |
-| B | `Alpha Hexafracton Node, Beta Difracton End, Gamma Didecafracton Node, Delta Trifracton Node, ε#2 21η 12ι 6λ 5ν` | `Delta Trifracton Node ε#2 21η 12ι` | [5, 6] |
-| C | `Alpha Heptafracton Peak, Beta Difracton Peak, Gamma Monofracton End, Delta Pentafracton Peak, ε#2 1η 23ι 1λ 21ν` | `Delta Pentafracton Peak ε#2 1η 23ι` | [10, 3] |
+| A | `Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Tetrafracton Node, Delta Difracton Node, ε#7 34η 29ι 8λ 8ν` | `Delta Difracton Node ε#7 34η 29ι` | [13, 0] |
+| B | `Alpha Hexafracton Node, Beta Difracton End, Gamma Pentafracton Peak, Delta Monofracton Peak, ε#2 21η 12ι 2λ 25ν` | `Delta Monofracton Peak ε#2 21η 12ι` | [5, 6] |
+| C | `Alpha Heptafracton Peak, Beta Difracton Peak, Gamma Monofracton Node, Delta Difracton Valley, ε#9 1η 23ι 0λ 46ν` | `Delta Difracton Valley ε#9 1η 23ι` | [10, 3] |
 | Anchor + 1 s | `Alpha Hexafracton Peak, Beta Monofracton Peak, Gamma Monofracton Peak, Delta Monofracton Peak, ε#1 1η 0ι 0λ 3ν` | `Delta Monofracton Peak ε#1 1η 0ι` | [0, 0] |
 
-The stamp at A is `α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν`. At A the depth-7 end is 3,372.428 s away (§12), which is the span `6ι 43λ`.
+The stamp at A is `α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν`. At A the depth-7 end is 3,372.428 s away (§12), which is the span `6ι 16λ`.
+
+### 15.7 Names of Helions
+
+Each of the 77 Helions of a Nuclide has a name, the way each day of a month could. The names are the generations of the genealogy in Luke 3:23–38, read forward from Adam to Jesus: the Helion numbered `n` in its Nuclide (§15.3, `1η` … `77η`) bears the n-th name. They are spelled as the ESV spells them. Luke's text as the ESV and NRSV print it, with Admin and Arni in 3:33, has exactly 77 names from Adam to Jesus.
+
+Each column of the table is one ζ cycle, the 11 Helions of a seventh of the Nuclide.
+
+| η | Name | η | Name | η | Name | η | Name | η | Name | η | Name | η | Name |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Adam | 12 | Arphaxad | 23 | Jacob | 34 | Jesse | 45 | Levi I | 56 | Shealtiel | 67 | Nahum |
+| 2 | Seth | 13 | Cainan II | 24 | Judah I | 35 | David | 46 | Matthat I | 57 | Zerubbabel | 68 | Amos |
+| 3 | Enos | 14 | Shelah | 25 | Perez | 36 | Nathan | 47 | Jorim | 58 | Rhesa | 69 | Mattathias II |
+| 4 | Cainan I | 15 | Eber | 26 | Hezron | 37 | Mattatha | 48 | Eliezer | 59 | Joanan | 70 | Joseph II |
+| 5 | Mahalaleel | 16 | Peleg | 27 | Arni | 38 | Menna | 49 | Joshua | 60 | Joda | 71 | Jannai |
+| 6 | Jared | 17 | Reu | 28 | Admin | 39 | Melea | 50 | Er | 61 | Josech | 72 | Melchi II |
+| 7 | Enoch | 18 | Serug | 29 | Amminadab | 40 | Eliakim | 51 | Elmadam | 62 | Semein | 73 | Levi II |
+| 8 | Methuselah | 19 | Nahor | 30 | Nahshon | 41 | Jonam | 52 | Cosam | 63 | Mattathias I | 74 | Matthat II |
+| 9 | Lamech | 20 | Terah | 31 | Sala | 42 | Joseph I | 53 | Addi | 64 | Maath | 75 | Heli |
+| 10 | Noah | 21 | Abraham | 32 | Boaz | 43 | Judah II | 54 | Melchi I | 65 | Naggai | 76 | Joseph III |
+| 11 | Shem | 22 | Isaac | 33 | Obed | 44 | Simeon | 55 | Neri | 66 | Esli | 77 | Jesus |
+
+- **The name follows the number.** The same 77 names come round in every Nuclide, so a name alone does not say which Nuclide; the Nuclide ordinal does.
+- **Every name is different.** Seven names occur more than once in Luke. Each of those carries a Roman numeral after a space, counted from Adam: Cainan I and II (4, 13), Judah I and II (24, 43), Joseph I, II and III (42, 70, 76), Levi I and II (45, 73), Matthat I and II (46, 74), Melchi I and II (54, 72), Mattathias I and II (63, 69). So a name says which Helion of the Nuclide it is. It goes beside the Helion's number and does not replace it: `34η Jesse`, or the name under or after the number on a display.
+- **Not part of a date.** The stamp and the written forms of §15.3 are unchanged and carry no name, and a parser does not read one. A span has no name either: `5η` lasts five Helions, it is not a Helion.
+- **Plain letters.** Every name is ASCII: a word of 10 letters at most (Mahalaleel, Methuselah, Zerubbabel, Mattathias), and for a repeated name a space and its numeral, 13 characters at the longest (Mattathias II). A display may write them in capitals.
+
+At the vectors of §15.6: A is in `34η` Jesse, B in `21η` Abraham, C and the anchor in `1η` Adam. Abraham (21), David (35) and Jesus (77) fall on multiples of 7.
 
 ## 16. Spectral ladder and spatial units
 
@@ -605,65 +636,65 @@ These figures use the 2010–2028 Saros 141 interval, 568,972,877 s, as §3.3 do
 |---|---|---|---|---|---|---|---|---|
 | 1 | 0 | α | Alpha | — | 72.12 y | 439.4 pHz | — | 682.3 Pm |
 | 2 | 1 | β | Beta | 5 | 14.42 y | 2.197 nHz | — | 136.5 Pm |
-| 3 | 2 | γ | Gamma | 13 | 1.110 y | 28.56 nHz | — | 10.50 Pm |
-| 4 | 3 | δ | Delta | 5 | 81.05 d | 142.8 nHz | — | 2.099 Pm |
-| 5 | 4 | ε | Nuclide | 5 | 16.21 d | 714.0 nHz | — | 419.9 Tm |
+| 3 | 2 | γ | Gamma | 5 | 2.885 y | 10.98 nHz | — | 27.29 Pm |
+| 4 | 3 | δ | Delta | 5 | 210.7 d | 54.92 nHz | — | 5.458 Pm |
+| 5 | 4 | ε | Nuclide | 13 | 16.21 d | 714.0 nHz | — | 419.9 Tm |
 | 6 | 5 | ζ | — | 7 | 2.316 d | 4.998 µHz | — | 59.98 Tm |
 | 7 | 6 | η | Helion | 11 | 5.052 h | 54.98 µHz | — | 5.453 Tm |
 | 8 | 7 | θ | — | 9 | 33.68 min | 494.8 µHz | — | 605.9 Gm |
 | 9 | 8 | ι | Preon | 4 | 8.421 min | 1.979 mHz | — | 151.5 Gm |
 | 10 | 9 | κ | — | 5 | 1.684 min | 9.896 mHz | — | 30.29 Gm |
-| 11 | 10 | λ | Flavon | 13 | 7.773 s | 128.6 mHz | — | 2.330 Gm |
-| 12 | 11 | μ | — | 5 | 1.555 s | 643.2 mHz | — | 466.1 Mm |
-| 13 | 12 | ν | Blink | 5 | 310.9 ms | 3.216 Hz | — | 93.21 Mm |
+| 11 | 10 | λ | Flavon | 5 | 20.21 s | 49.48 mHz | — | 6.059 Gm |
+| 12 | 11 | μ | — | 5 | 4.042 s | 247.4 mHz | — | 1.212 Gm |
+| 13 | 12 | ν | Blink | 13 | 310.9 ms | 3.216 Hz | — | 93.21 Mm |
 | 14 | 13 | ξ | — | 7 | 44.42 ms | 22.51 Hz | audible | 13.32 Mm |
 | 15 | 14 | ο | — | 11 | 4.038 ms | 247.7 Hz | audible | 1.211 Mm |
 | 16 | 15 | π | — | 9 | 448.7 µs | 2.229 kHz | audible | 134.5 km |
 | 17 | 16 | ρ | — | 4 | 112.2 µs | 8.915 kHz | audible | 33.63 km |
 | 18 | 17 | σ | — | 5 | 22.43 µs | 44.58 kHz | radio | 6.725 km |
-| 19 | 18 | τ | — | 13 | 1.726 µs | 579.5 kHz | radio | 517.3 m |
-| 20 | 19 | υ | — | 5 | 345.1 ns | 2.898 MHz | radio | 103.5 m |
-| 21 | 20 | φ | — | 5 | 69.02 ns | 14.49 MHz | radio | 20.69 m |
+| 19 | 18 | τ | — | 5 | 4.487 µs | 222.9 kHz | radio | 1.345 km |
+| 20 | 19 | υ | — | 5 | 897.3 ns | 1.114 MHz | radio | 269.0 m |
+| 21 | 20 | φ | — | 13 | 69.02 ns | 14.49 MHz | radio | 20.69 m |
 | 22 | 21 | χ | — | 7 | 9.861 ns | 101.4 MHz | radio | 2.956 m |
 | 23 | 22 | ψ | — | 11 | 896.4 ps | 1.116 GHz | microwave | 268.7 mm |
 | 24 | 23 | ω | — | 9 | 99.60 ps | 10.04 GHz | microwave | 29.86 mm |
 | 25 | 24 | α1 | — | 4 | 24.90 ps | 40.16 GHz | microwave | 7.465 mm |
 | 26 | 25 | β1 | — | 5 | 4.980 ps | 200.8 GHz | microwave | 1.493 mm |
-| 27 | 26 | γ1 | — | 13 | 383.1 fs | 2.610 THz | infrared | 114.8 µm |
-| 28 | 27 | δ1 | — | 5 | 76.62 fs | 13.05 THz | infrared | 22.97 µm |
-| 29 | 28 | ε1 | — | 5 | 15.32 fs | 65.26 THz | infrared | 4.594 µm |
+| 27 | 26 | γ1 | — | 5 | 996.0 fs | 1.004 THz | infrared | 298.6 µm |
+| 28 | 27 | δ1 | — | 5 | 199.2 fs | 5.020 THz | infrared | 59.72 µm |
+| 29 | 28 | ε1 | — | 13 | 15.32 fs | 65.26 THz | infrared | 4.594 µm |
 | 30 | 29 | ζ1 | — | 7 | 2.189 fs | 456.8 THz | visible | 656.3 nm |
 | 31 | 30 | η1 | — | 11 | 199.0 as | 5.025 PHz | ultraviolet | 59.66 nm |
 | 32 | 31 | θ1 | — | 9 | 22.11 as | 45.22 PHz | X-ray | 6.629 nm |
 | 33 | 32 | ι1 | — | 4 | 5.528 as | 180.9 PHz | X-ray | 1.657 nm |
 | 34 | 33 | κ1 | — | 5 | 1.106 as | 904.5 PHz | X-ray | 331.4 pm |
-| 35 | 34 | λ1 | — | 13 | 85.05 zs | 11.76 EHz | X-ray | 25.50 pm |
-| 36 | 35 | μ1 | — | 5 | 17.01 zs | 58.79 EHz | gamma ray | 5.099 pm |
-| 37 | 36 | ν1 | — | 5 | 3.402 zs | 294.0 EHz | gamma ray | 1.020 pm |
+| 35 | 34 | λ1 | — | 5 | 221.1 zs | 4.522 EHz | X-ray | 66.29 pm |
+| 36 | 35 | μ1 | — | 5 | 44.22 zs | 22.61 EHz | X-ray | 13.26 pm |
+| 37 | 36 | ν1 | — | 13 | 3.402 zs | 294.0 EHz | gamma ray | 1.020 pm |
 | 38 | 37 | ξ1 | — | 7 | 486.0 ys | 2.058 ZHz | gamma ray | 145.7 fm |
 | 39 | 38 | ο1 | — | 11 | 44.18 ys | 22.63 ZHz | gamma ray | 13.24 fm |
 | 40 | 39 | π1 | — | 9 | 4.909 ys | 203.7 ZHz | gamma ray | 1.472 fm |
 | 41 | 40 | ρ1 | — | 4 | 1.227 ys | 814.9 ZHz | gamma ray | 367.9 am |
 | 42 | 41 | σ1 | — | 5 | 2.454 × 10⁻²⁵ s | 4.074 YHz | gamma ray | 73.58 am |
-| 43 | 42 | τ1 | — | 13 | 1.888 × 10⁻²⁶ s | 52.97 YHz | gamma ray | 5.660 am |
-| 44 | 43 | υ1 | — | 5 | 3.776 × 10⁻²⁷ s | 264.8 YHz | gamma ray | 1.132 am |
-| 45 | 44 | φ1 | — | 5 | 7.552 × 10⁻²⁸ s | 1.324 × 10²⁷ Hz | gamma ray | 226.4 zm |
+| 43 | 42 | τ1 | — | 5 | 4.909 × 10⁻²⁶ s | 20.37 YHz | gamma ray | 14.72 am |
+| 44 | 43 | υ1 | — | 5 | 9.818 × 10⁻²⁷ s | 101.9 YHz | gamma ray | 2.943 am |
+| 45 | 44 | φ1 | — | 13 | 7.552 × 10⁻²⁸ s | 1.324 × 10²⁷ Hz | gamma ray | 226.4 zm |
 | 46 | 45 | χ1 | — | 7 | 1.079 × 10⁻²⁸ s | 9.269 × 10²⁷ Hz | gamma ray | 32.34 zm |
 | 47 | 46 | ψ1 | — | 11 | 9.808 × 10⁻³⁰ s | 1.020 × 10²⁹ Hz | gamma ray | 2.940 zm |
 | 48 | 47 | ω1 | — | 9 | 1.090 × 10⁻³⁰ s | 9.176 × 10²⁹ Hz | — | 326.7 ym |
 | 49 | 48 | α2 | — | 4 | 2.724 × 10⁻³¹ s | 3.671 × 10³⁰ Hz | — | 81.68 ym |
 | 50 | 49 | β2 | — | 5 | 5.449 × 10⁻³² s | 1.835 × 10³¹ Hz | — | 16.34 ym |
-| 51 | 50 | γ2 | — | 13 | 4.191 × 10⁻³³ s | 2.386 × 10³² Hz | — | 1.257 ym |
-| 52 | 51 | δ2 | — | 5 | 8.383 × 10⁻³⁴ s | 1.193 × 10³³ Hz | — | 2.513 × 10⁻²⁵ m |
-| 53 | 52 | ε2 | — | 5 | 1.677 × 10⁻³⁴ s | 5.965 × 10³³ Hz | — | 5.026 × 10⁻²⁶ m |
+| 51 | 50 | γ2 | — | 5 | 1.090 × 10⁻³² s | 9.176 × 10³¹ Hz | — | 3.267 ym |
+| 52 | 51 | δ2 | — | 5 | 2.180 × 10⁻³³ s | 4.588 × 10³² Hz | — | 6.534 × 10⁻²⁵ m |
+| 53 | 52 | ε2 | — | 13 | 1.677 × 10⁻³⁴ s | 5.965 × 10³³ Hz | — | 5.026 × 10⁻²⁶ m |
 | 54 | 53 | ζ2 | — | 7 | 2.395 × 10⁻³⁵ s | 4.175 × 10³⁴ Hz | — | 7.180 × 10⁻²⁷ m |
 | 55 | 54 | η2 | — | 11 | 2.177 × 10⁻³⁶ s | 4.593 × 10³⁵ Hz | — | 6.528 × 10⁻²⁸ m |
 | 56 | 55 | θ2 | — | 9 | 2.419 × 10⁻³⁷ s | 4.133 × 10³⁶ Hz | — | 7.253 × 10⁻²⁹ m |
 | 57 | 56 | ι2 | — | 4 | 6.048 × 10⁻³⁸ s | 1.653 × 10³⁷ Hz | — | 1.813 × 10⁻²⁹ m |
 | 58 | 57 | κ2 | — | 5 | 1.210 × 10⁻³⁸ s | 8.267 × 10³⁷ Hz | — | 3.626 × 10⁻³⁰ m |
-| 59 | 58 | λ2 | — | 13 | 9.305 × 10⁻⁴⁰ s | 1.075 × 10³⁹ Hz | — | 2.790 × 10⁻³¹ m |
-| 60 | 59 | μ2 | — | 5 | 1.861 × 10⁻⁴⁰ s | 5.374 × 10³⁹ Hz | — | 5.579 × 10⁻³² m |
-| 61 | 60 | ν2 | — | 5 | 3.722 × 10⁻⁴¹ s | 2.687 × 10⁴⁰ Hz | — | 1.116 × 10⁻³² m |
+| 59 | 58 | λ2 | — | 5 | 2.419 × 10⁻³⁹ s | 4.133 × 10³⁸ Hz | — | 7.253 × 10⁻³¹ m |
+| 60 | 59 | μ2 | — | 5 | 4.839 × 10⁻⁴⁰ s | 2.067 × 10³⁹ Hz | — | 1.451 × 10⁻³¹ m |
+| 61 | 60 | ν2 | — | 13 | 3.722 × 10⁻⁴¹ s | 2.687 × 10⁴⁰ Hz | — | 1.116 × 10⁻³² m |
 | 62 | 61 | ξ2 | — | 7 | 5.317 × 10⁻⁴² s | 1.881 × 10⁴¹ Hz | — | 1.594 × 10⁻³³ m |
 | 63 | 62 | ο2 | — | 11 | 4.834 × 10⁻⁴³ s | 2.069 × 10⁴² Hz | — | 1.449 × 10⁻³⁴ m |
 
@@ -731,64 +762,64 @@ A period of less than half a tick cannot be counted. A frequency above half the 
 ```
 P(0) = 1
 P(1) = 5
-P(2) = 65
-P(3) = 325
+P(2) = 25
+P(3) = 125
 P(4) = 1625
 P(5) = 11375
 P(6) = 125125
 P(7) = 1126125
 P(8) = 4504500
 P(9) = 22522500
-P(10) = 292792500
-P(11) = 1463962500
+P(10) = 112612500
+P(11) = 563062500
 P(12) = 7319812500
 P(13) = 51238687500
 P(14) = 563625562500
 P(15) = 5072630062500
 P(16) = 20290520250000
 P(17) = 101452601250000
-P(18) = 1318883816250000
-P(19) = 6594419081250000
+P(18) = 507263006250000
+P(19) = 2536315031250000
 P(20) = 32972095406250000
 P(21) = 230804667843750000
 P(22) = 2538851346281250000
 P(23) = 22849662116531250000
 P(24) = 91398648466125000000
 P(25) = 456993242330625000000
-P(26) = 5940912150298125000000
-P(27) = 29704560751490625000000
+P(26) = 2284966211653125000000
+P(27) = 11424831058265625000000
 P(28) = 148522803757453125000000
 P(29) = 1039659626302171875000000
 P(30) = 11436255889323890625000000
 P(31) = 102926303003915015625000000
 P(32) = 411705212015660062500000000
 P(33) = 2058526060078300312500000000
-P(34) = 26760838781017904062500000000
-P(35) = 133804193905089520312500000000
+P(34) = 10292630300391501562500000000
+P(35) = 51463151501957507812500000000
 P(36) = 669020969525447601562500000000
 P(37) = 4683146786678133210937500000000
 P(38) = 51514614653459465320312500000000
 P(39) = 463631531881135187882812500000000
 P(40) = 1854526127524540751531250000000000
 P(41) = 9272630637622703757656250000000000
-P(42) = 120544198289095148849531250000000000
-P(43) = 602720991445475744247656250000000000
+P(42) = 46363153188113518788281250000000000
+P(43) = 231815765940567593941406250000000000
 P(44) = 3013604957227378721238281250000000000
 P(45) = 21095234700591651048667968750000000000
 P(46) = 232047581706508161535347656250000000000
 P(47) = 2088428235358573453818128906250000000000
 P(48) = 8353712941434293815272515625000000000000
 P(49) = 41768564707171469076362578125000000000000
-P(50) = 542991341193229097992713515625000000000000
-P(51) = 2714956705966145489963567578125000000000000
+P(50) = 208842823535857345381812890625000000000000
+P(51) = 1044214117679286726909064453125000000000000
 P(52) = 13574783529830727449817837890625000000000000
 P(53) = 95023484708815092148724865234375000000000000
 P(54) = 1045258331796966013635973517578125000000000000
 P(55) = 9407324986172694122723761658203125000000000000
 P(56) = 37629299944690776490895046632812500000000000000
 P(57) = 188146499723453882454475233164062500000000000000
-P(58) = 2445904496404900471908178031132812500000000000000
-P(59) = 12229522482024502359540890155664062500000000000000
+P(58) = 940732498617269412272376165820312500000000000000
+P(59) = 4703662493086347061361880829101562500000000000000
 P(60) = 61147612410122511797704450778320312500000000000000
 P(61) = 428033286870857582583931155448242187500000000000000
 P(62) = 4708366155579433408423242709930664062500000000000000
@@ -811,3 +842,130 @@ In the reference interval, `I = 568,972,877,000 ms`:
 | `length(29)`, ζ1, light in vacuum | `1107621930721829/1687759133607421875000` m | 656.268 nm |
 
 On the mean interval of Saros 141, `39,259,007,522,784 / 69` ms: `f(12) = 250529296875/77894856196` Hz, which is 3.21625 Hz, and `T(12)` is 310.921 ms, the Blink of §15.5.
+
+## 17. Wave-digit arithmetic
+
+A glyph state read with its derivative is a **wave digit**: one of the 4M phases of a wave (§4.1). This section defines
+how two wave digits combine. Every operation works on the amplitudes and the dots by integer sums and one reflection,
+never through a table, and each is (or, for interference, is not) the phase arithmetic it names. The operations hold
+for any extreme M ≥ 1: M = (3^d − 1)/2 for the d-stroke glyph of §4.1 (4, 13, 40), and equally for a client that
+draws balanced base-5 glyphs, M = (5^d − 1)/2 (2 for one stroke, 12 for two). The examples use M = 12 (48 phases)
+unless they say otherwise. The original implementation has no counterpart of this section; its vectors are this
+document's own.
+
+### 17.1 Wave digits and phases
+
+A wave digit is `W = (x, σ)`: the amplitude `x`, a whole number in −M … M, and the sign of its derivative,
+`σ = +1` rising (written bare) or `σ = −1` falling (written with the dot of §4.1). The extremes ±M are the turning
+points (derivative 0 in §4.1): they are written bare, `σ = +1`, and a dot given there is dropped.
+
+The **phase** of W is its state index of §4.1:
+
+```
+φ(x, +1) = x mod 4M              0 … M on the way up, 3M … 4M−1 coming up from the valley
+φ(x, −1) = (2M − x) mod 4M       M+1 … 3M−1, from the peak down through the node at 2M
+```
+
+and back, for any whole number φ taken mod 4M: `0 … M → (φ, +1)`, `M+1 … 3M−1 → (2M − φ, −1)`,
+`3M … 4M−1 → (φ − 4M, +1)`. The **signed phase** is the same phase as the shorter way round,
+`φ̃ = φ mod 4M`, less 4M when that is above 2M, so `−2M < φ̃ ≤ 2M`.
+
+On a wave drawn as alternating arcs (one cycle is a half above the axis and a half below it), phase φ is the point
+φ/4M of the way along the cycle: x counts the states from the nearest node, signed by the half it is on, and the dot
+is the middle half of the cycle, from the peak over to the valley.
+
+### 17.2 Reflection
+
+A raw amplitude `y` in −2M … 2M carried with a derivative sign σ comes back onto the wave by **reflection**:
+
+```
+R(y, σ) = (y, σ)            |y| < M
+          (y, +1)           y = ±M           the extreme, no dot ("touch")
+          (2M − y, −σ)      y > M            over the peak ("crest"): the dot flips
+          (−2M − y, −σ)     y < −M           under the valley ("trough"): the dot flips
+```
+
+### 17.3 Superposition: addition and subtraction
+
+```
+W1 ⊕ W2 = R(s · (σ1·x1 + σ2·x2), s)       s = σ1·σ2
+⊖W      = (−x, σ)                           the strokes mirror, the dot stays; +M and −M trade places
+W1 ⊖ W2 = W1 ⊕ (⊖W2)
+```
+
+These are exactly the phase sums: `φ(W1 ⊕ W2) = φ(W1) + φ(W2) mod 4M`, `φ(⊖W) = −φ(W) mod 4M`, and
+`φ(W1 ⊖ W2) = φ(W1) − φ(W2) mod 4M`, for every pair of digits. The one formula is three rules:
+
+| Rule | Digits | Raw amplitude y | Dot of y |
+|---|---|---|---|
+| 1 | both rising | x1 + x2 | none |
+| 2 | one rising, one falling | the falling one's x less the rising one's | dot |
+| 3 | both falling | −(x1 + x2): the two dots (half a wave each) annihilate | none |
+
+Examples (M = 12; the dot written `^` as in §17.7):
+
+| Sum | Rule, y | Result | Phases |
+|---|---|---|---|
+| `10 ⊕ 5` | 1, y = 15: over the peak | `9^` | 10 + 5 = 15 |
+| `12 ⊕ 1` | 1, y = 13: over the peak | `11^` | 12 + 1 = 13 |
+| `3 ⊕ 5^` | 2, y = 5 − 3 = 2 | `2^` | 3 + 19 = 22 |
+| `10 ⊕ −5^` | 2, y = −15: under the valley | `−9` | 10 + 29 = 39 |
+| `4^ ⊕ 3^` | 3, y = −7 | `−7` | 20 + 21 = 41 |
+| `7^ ⊕ −5^` | 3, y = −2 | `−2` | 17 + 29 = 46 |
+| `−12 ⊕ 12` | 1, y = 0 | `0` | 36 + 12 = 48 ≡ 0 |
+| `−12 ⊕ −12` | 1, y = −24: under the valley | `0^` | 36 + 36 = 72 ≡ 24 |
+| `3 ⊖ 5^` | ⊖5^ = −5^; 2, y = −5 − 3 = −8 | `−8^` | 3 − 19 = −16 ≡ 32 |
+| `−12 ⊖ 12` | ⊖12 = −12; 1, y = −24 | `0^` | 36 − 12 = 24 |
+
+With M = 4 (the two-stroke glyph of §4.1): `3 ⊕ 2` is `3^` (rule 1, y = 5, over the peak; phases 3 + 2 = 5) and
+`3^ ⊕ 2^` is `−3^` (rule 3, y = −5, under the valley; phases 5 + 6 = 11). With M = 2: `1 ⊕ 2` is `1^`.
+
+### 17.4 Interference
+
+Two displacements meeting at one place add as displacements, and the result moves the way the net velocity points.
+The velocity of a digit is `v = σ · (M − |x|)`: fastest at a node, still at an extreme.
+
+```
+S = x1 + x2                       −2M … 2M
+V = v1 + v2
+σ = sign(V); σ1 when V = 0
+W1 ⊞ W2 = R(S, σ)                 in one digit
+        = carry c, digit (S − c·(2M + 1), σ) with c = +1 if S > M, −1 if S < −M, else 0
+                                  in balanced base 2M + 1, when a carry is kept
+```
+
+Interference is NOT a phase operation: `φ(W1 ⊞ W2)` is in general not `φ(W1) + φ(W2)`. For example `3 ⊕ 5^` is
+`2^`, while `3 ⊞ 5^` is `8` (S = 8, V = 9 − 7 = 2 > 0).
+
+| Interference | S | v1, v2, V | One digit | With the carry |
+|---|---|---|---|---|
+| `10 ⊞ 5` | 15 | 2, 7, 9 | `9^` | c = 1, `−10` |
+| `3 ⊞ 5^` | 8 | 9, −7, 2 | `8` | c = 0, `8` |
+| `−9 ⊞ −8` | −17 | 3, 4, 7 | `−7^` | c = −1, `8` |
+| `6^ ⊞ 6` | 12 | −6, 6, 0 | `12` | c = 0, `12` |
+
+### 17.5 Scaling
+
+```
+W1 ⊗ W2 = the digit at phase φ(W1) · φ̃(W2) mod 4M
+```
+
+W1's phase is taken W2's signed phase times: `10 ⊗ 5` is phase 10 · 5 = 50 ≡ 2, the digit `2`; `5^ ⊗ −2` is
+19 · (−2) = −38 ≡ 10, the digit `10`; `1 ⊗ 0^` is 1 · 24 = 24, the digit `0^`.
+
+### 17.6 Beat and carrier
+
+The **beat** of W1 and W2 is `W1 ⊖ W2` and their **carrier** `W1 ⊕ W2` (as `2 cos a cos b = cos(a − b) + cos(a + b)`).
+From the pair, `beat ⊕ carrier` has phase `2φ(W1)` and `carrier ⊖ beat` phase `2φ(W2)` (mod 4M, so both even): each
+digit comes back as one of two, the digit at half that phase or at half a wave on, `+ 2M`. For `10` and `5`: the
+beat is `5`, the carrier `9^`, and they give back {`10`, `−10^`} and {`5`, `−5^`}.
+
+### 17.7 Written form
+
+A wave digit is written as its amplitude, a whole number written as the client writes its counts (U+2212 MINUS SIGN
+before a negative one), followed on the falling branch by U+0307 COMBINING DOT ABOVE: `9`, `9̇`, `−9̇`, `0̇`, `−12`.
+Where the text must be ASCII, the minus is `-` and the dot `^`: `9^`, `-9^`, `0^`.
+
+A reader takes white space anywhere, an optional sign (`+`, `-`, `−`), decimal digits, and an optional dot after
+them: `^`, `.`, U+0307 or U+02D9 DOT ABOVE. Anything else is not a wave digit; a magnitude above M is out of range;
+`−0` is `0`; a dot written on ±M is dropped, and a reader may say so.

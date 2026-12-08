@@ -8,7 +8,7 @@ runs in the native iOS / macOS app (as a SwiftPM C target), in the web app (as
 WebAssembly) and in ESP32 firmware, and gives the same reading on all of them,
 to the microsecond.
 
-- Library version **0.2.0**, implements **SPEC 2.2.0** ([docs/SPEC.md](SPEC.md)).
+- Library version **0.2.0**; the main branch implements **SPEC 3.0.0** ([docs/SPEC.md](SPEC.md)), with the changes listed under "Unreleased" in CHANGELOG.md.
 - The public contract is [include/fractonica.h](../include/fractonica.h). It
   documents every function with its units, rounding, errors and edge cases;
   `tests/test_header.c` holds those documented edges one by one.
@@ -95,7 +95,7 @@ int main(void)
 
 ```
 $ cc -std=c99 -Iinclude example.c src/*.c -o example && ./example
-Delta Trifracton End ε#5 34η 29ι
+Delta Difracton Node ε#7 34η 29ι
 glyphs 13 0, left value -3
 redraw at 2026-10-08T12:00:33.051Z
 ```
@@ -119,8 +119,9 @@ to the call. In one table:
 | Catalogue and position (SPEC §2) | where an instant sits in the Saros series, exactly | `FRC_SAROS_141`, `frc_position_at`, `frc_time_at_position` |
 | Hierarchy and cycles (§3, §6) | the cycle of any level at an instant, its quarter, its next threshold | `frc_cycle_at`, `frc_next_threshold`, `frc_prefix`, `frc_format_level_name` |
 | Glyphs and odometer (§4, §5, §9) | what to draw, and when to redraw | `frc_odometer_at`, `frc_glyph_from_index`, `frc_glyph_path`, `frc_glyph_at_quarter` |
+| Wave digits (§17) | a glyph with its derivative as a phase, and the arithmetic of two: superposition, interference, scaling, beat and carrier | `frc_wave_phase`, `frc_wave_at_phase`, `frc_wave_add`, `frc_wave_subtract`, `frc_wave_interfere`, `frc_wave_scale`, `frc_wave_pair`, `frc_format_wave`, `frc_parse_wave` |
 | Solar sync and Pentads (§7) | the four-day sync, its day-like parts, the places on the Sun's ring | `frc_sync_at` (`.helion`), `frc_pentad_at` (`.first`), `frc_format_pentad`, `frc_time_at_sync_phase` |
-| Notation (§15) | dates, stamps, cycle names, spans, rates, when a span's text changes | `frc_date_at`, `frc_format_date`, `frc_format_date_term`, `frc_parse_date`, `frc_span_between`, `frc_format_span`, `frc_format_span_signed`, `frc_span_next_change`, `frc_span_next_change_since`, `frc_format_per_blink` |
+| Notation (§15) | dates, stamps, cycle names, spans, rates, when a span's text changes | `frc_date_at`, `frc_format_date`, `frc_format_date_term`, `frc_parse_date`, `frc_format_helion_name`, `frc_span_between`, `frc_format_span`, `frc_format_span_signed`, `frc_span_next_change`, `frc_span_next_change_since`, `frc_format_per_blink` |
 | Pure wording | static facts of a level with no Earth unit in them | `frc_format_count`, `frc_format_count_signed`, `frc_format_level_in_unit`, `frc_format_level_rate`, `frc_format_light_span`, `frc_format_level_children`, `frc_format_prefix_factors` |
 | Spectral ladder (§16) | period, frequency, length and band of all 63 rungs, in seconds, hertz and metres | `frc_period`, `frc_frequency`, `frc_length`, `frc_band`, `frc_band_edges`, `frc_format_quantity` |
 | Arcs, civil time, text | drawing cycles as nested arcs, the Gregorian translation and the Earth-mode wordings, plain ASCII | `frc_arc_child`, `frc_civil_from_time`, `frc_format_civil`, `frc_format_civil_text`, `frc_format_duration`, `frc_parse_civil`, `frc_to_ascii` |
@@ -137,11 +138,11 @@ char text[96];
 frc_format_count(58500, text, sizeof text);                         /* "58 500" (U+202F between groups) */
 frc_format_level_in_unit(6, FRC_UNIT_BLINK, text, sizeof text);     /* "58 500ν": a Helion in Blinks    */
 frc_format_level_rate(6, 0, text, sizeof text);                     /* "1 per 58 500 Blinks"            */
-frc_format_level_rate(10, 0, text, sizeof text);                    /* "1 per 25 Blinks" (ruling 3)     */
+frc_format_level_rate(10, 0, text, sizeof text);                    /* "1 per 65 Blinks" (ruling 3)     */
 frc_format_level_rate(16, 0, text, sizeof text);                    /* "2 772 pB"                       */
 frc_format_level_rate(29, 4, text, sizeof text);                    /* "1.420 × 10¹⁴ pB"                */
 frc_format_light_span(6, frc_medium_speed(FRC_MEDIUM_VACUUM), 1, text, sizeof text);  /* "1η light"    */
-frc_format_light_span(6, frc_medium_speed(FRC_MEDIUM_BOUNDED), 1, text, sizeof text); /* "24ι 1λ light" */
+frc_format_light_span(6, frc_medium_speed(FRC_MEDIUM_BOUNDED), 1, text, sizeof text); /* "24ι 26ν light" */
 frc_format_light_span(6, frc_medium_speed(FRC_MEDIUM_AIR), 1, text, sizeof text);     /* "5.15ο light"  */
 ```
 
@@ -343,13 +344,13 @@ silently.
 
 ```
 include/fractonica.h     the public API: the only header a user includes
-src/                     16 .c files, frc_internal.h (shared internals), frc_big.h
+src/                     17 .c files, frc_internal.h (shared internals), frc_big.h
 tests/                   test_*.c (plain C, libc allowed), frc_test.h (the harness)
 tests/vectors/           generated oracle vectors (C headers); never edited by hand
 tools/oracle/            the generators that write them, and their documentation
 tools/check-cross.sh     the cross-compiler checks behind `make check-cross`
 tools/check-progmem.sh   the flash-table check behind `make check-progmem`
-docs/SPEC.md             the specification, version 2.2.0
+docs/SPEC.md             the specification, version 3.0.0
 docs/DESIGN.md           the arithmetic design and its overflow bounds
 AGENTS.md                the guide for people and coding agents changing the code
 CHANGELOG.md             what each version added and changed, texts and layouts included
@@ -366,9 +367,10 @@ idf_component.yml        ESP-IDF component manifest
 - **Span decimals, SPEC §15.4.** The SPEC says a span "shorter than one Flavon
   … led by the Blink" keeps a decimal; the frozen reference keeps it below 10
   Blinks only (`12.4` Blinks read `12ν`), and the core follows the reference,
-  the header and the vectors. Whether the SPEC sentence or the 10-Blink cut is
-  meant is the owner's decision; changing it is one condition in
-  `frc_format_span` plus regenerated vectors.
+  the header and the vectors. Since SPEC 3.0.0 a Flavon is 65 Blinks (25
+  before), so the two readings differ from 10 to 65 Blinks. Whether the SPEC
+  sentence or the 10-Blink cut is meant is the owner's decision; changing it
+  is one condition in `frc_format_span` plus regenerated vectors.
 - **A design example that the arithmetic does not give.** Design ruling 2
   now gives `5.15ο light` for a Helion of sound in air, which is what the core
   writes. Its other example, `6.20χ light` for chemical transport, is not:
@@ -386,7 +388,7 @@ idf_component.yml        ESP-IDF component manifest
 
 ## Versioning
 
-- `FRC_VERSION` (0.2.0) is the library; `FRC_SPEC_VERSION` (2.2.0) is the
+- `FRC_VERSION` (0.2.0) is the library; `FRC_SPEC_VERSION` (3.0.0) is the
   specification it implements. Both are macros in `fractonica.h`.
 - Semantic versioning. Before 1.0 a minor version may change the API. A patch
   version never changes what the clock reads.

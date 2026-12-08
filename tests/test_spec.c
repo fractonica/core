@@ -1,7 +1,7 @@
 /*
  * test_spec.c - SPEC.md read as its reader would check it.
  *
- * Every number and every text below is copied by hand from SPEC.md 2.2.0 and
+ * Every number and every text below is copied by hand from SPEC.md 3.0.0 and
  * asked of the PUBLIC API only (fractonica.h): no internal header, no oracle
  * vector. It is the cross-module end-to-end test: a date here goes through
  * the catalogue, the cycle fraction, the notation and the text writer at once.
@@ -9,6 +9,7 @@
  *   S12    test vectors A, B, C and the anchor (glyphs, odometers, counters,
  *          thresholds, the solar sync)
  *   S15.6  dates, the stamp, the Helion pair and the span of vector A
+ *   S15.7  the names of the 77 Helions, and those at the vectors
  *   S16.5  exact periods, frequencies and lengths
  * and, because they cost nothing once the helpers exist, the tables and
  * worked examples of S3.3, S4.1, S7.2, S7.5, S9.1, S15.2 - S15.5, S16.1 - S16.3.
@@ -25,6 +26,7 @@
 
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 static const frc_catalogue_t *const CAT = &FRC_SAROS_141;
 
@@ -454,17 +456,17 @@ static void test_s3_period_lengths(void)
     } rows[] = {
         {0, "α", "Alpha", UINT64_C(1), 0, "72.12 y", 4},
         {1, "β", "Beta", UINT64_C(5), 5, "14.42 y", 4},
-        {2, "γ", "Gamma", UINT64_C(65), 13, "1.11 y", 3},
-        {3, "δ", "Delta", UINT64_C(325), 5, "81.050 d", 5},
-        {4, "ε", "Nuclide", UINT64_C(1625), 5, "16.210 d", 5},
+        {2, "γ", "Gamma", UINT64_C(25), 5, "2.885 y", 4},
+        {3, "δ", "Delta", UINT64_C(125), 5, "210.73 d", 5},
+        {4, "ε", "Nuclide", UINT64_C(1625), 13, "16.210 d", 5},
         {5, "ζ", "", UINT64_C(11375), 7, "2.316 d", 4},
         {6, "η", "Helion", UINT64_C(125125), 11, "5.052 h", 4},
         {7, "θ", "", UINT64_C(1126125), 9, "33.683 min", 5},
         {8, "ι", "Preon", UINT64_C(4504500), 4, "8.421 min", 4},
         {9, "κ", "", UINT64_C(22522500), 5, "1.684 min", 4},
-        {10, "λ", "Flavon", UINT64_C(292792500), 13, "7.773 s", 4},
-        {11, "μ", "", UINT64_C(1463962500), 5, "1.555 s", 4},
-        {12, "ν", "Blink", UINT64_C(7319812500), 5, "310.92 ms", 5},
+        {10, "λ", "Flavon", UINT64_C(112612500), 5, "20.21 s", 4},
+        {11, "μ", "", UINT64_C(563062500), 5, "4.042 s", 4},
+        {12, "ν", "Blink", UINT64_C(7319812500), 13, "310.92 ms", 5},
         {13, "ξ", "", UINT64_C(51238687500), 7, "44.42 ms", 4},
     };
     char text[64];
@@ -487,9 +489,9 @@ static void test_s3_period_lengths(void)
         CHECK(frc_format_period(rows[i].level, reference_interval(), rows[i].digits, text, sizeof text) > 0);
         CHECK_STR(text, rows[i].length);
     }
-    /* S3.1: S = [5, 13, 5, 5, 7, 11, 9, 4] repeats; S3.4: level 24 is α1, level 49 is β2 */
+    /* S3.1: S = [5, 5, 5, 13, 7, 11, 9, 4] repeats; S3.4: level 24 is α1, level 49 is β2 */
     {
-        static const uint8_t sequence[8] = {5, 13, 5, 5, 7, 11, 9, 4};
+        static const uint8_t sequence[8] = {5, 5, 5, 13, 7, 11, 9, 4};
         uint8_t level;
         for (level = 0; level < FRC_LEVEL_COUNT; level++) {
             CHECK_EQ_U64(frc_factor(level), sequence[level % 8]);
@@ -636,9 +638,9 @@ static void test_s15_units(void)
 {
     /* S15.1: Unit, Symbol, Depth, Made of */
     static const struct { const char *name; const char *symbol; uint8_t depth; uint8_t parts; } rows[FRC_UNIT_COUNT] = {
-        {"Alpha", "α", 1, 5},     {"Beta", "β", 2, 13},    {"Gamma", "γ", 3, 5},
-        {"Delta", "δ", 4, 5},     {"Nuclide", "ε", 5, 77}, {"Helion", "η", 7, 36},
-        {"Preon", "ι", 9, 65},    {"Flavon", "λ", 11, 25}, {"Blink", "ν", 13, 0},
+        {"Alpha", "α", 1, 5},     {"Beta", "β", 2, 5},     {"Gamma", "γ", 3, 5},
+        {"Delta", "δ", 4, 13},    {"Nuclide", "ε", 5, 77}, {"Helion", "η", 7, 36},
+        {"Preon", "ι", 9, 25},    {"Flavon", "λ", 11, 65}, {"Blink", "ν", 13, 0},
     };
     /* S15.2: the fracton ordinals 1..18 */
     static const char *const ordinals[18] = {
@@ -730,11 +732,11 @@ static void test_s15_cycle_names_and_spans(void)
     CHECK_STR(text, "ε#1 1η 0ι 0λ 3.43ν");
 
     TEST_SECTION("S15.4 spans");
-    /* "Exact cycle lengths: ... ζ = 11η, θ = 4ι, κ = 13λ, μ = 5ν, and ξ = 0.14ν" */
+    /* "Exact cycle lengths: ... ζ = 11η, θ = 4ι, κ = 5λ, μ = 13ν, and ξ = 0.14ν" */
     {
         static const struct { uint8_t level; const char *text; } lengths[] = {
             {0, "1α"}, {1, "1β"}, {2, "1γ"}, {3, "1δ"}, {4, "1ε"}, {6, "1η"}, {8, "1ι"}, {10, "1λ"}, {12, "1ν"},
-            {5, "11η"}, {7, "4ι"}, {9, "13λ"}, {11, "5ν"}, {13, "0.14ν"},
+            {5, "11η"}, {7, "4ι"}, {9, "5λ"}, {11, "13ν"}, {13, "0.14ν"},
         };
         size_t i;
         for (i = 0; i < sizeof lengths / sizeof lengths[0]; i++) {
@@ -745,7 +747,7 @@ static void test_s15_cycle_names_and_spans(void)
     }
     /* "a span reads 3η 5λ, never 3η 0ι 5λ"; "2.6ν" */
     span.negative = 0;
-    span.blinks = 3 * UINT64_C(58500) + 5 * 25;
+    span.blinks = 3 * UINT64_C(58500) + 5 * 65;
     span.frac = 0;
     CHECK(frc_format_span(&span, 0, text, sizeof text) > 0);
     CHECK_STR(text, "3η 5λ");
@@ -755,11 +757,11 @@ static void test_s15_cycle_names_and_spans(void)
     CHECK_STR(text, "2.6ν");
 
     TEST_SECTION("S15.5 Blinks and pB");
-    /* presets: 5ν (5x), λ (25x), 13λ (325x), ι (1,625x), 4ι (6,500x), η (58,500x), 11η (643,500x) */
+    /* presets: 13ν (13x), λ (65x), 5λ (325x), ι (1,625x), 4ι (6,500x), η (58,500x), 11η (643,500x) */
     {
         static const struct { const char *text; uint64_t factor; } presets[8] = {
-            {"real time", 1},         {"5ν per Blink", 5},       {"λ per Blink", 25},
-            {"13λ per Blink", 325},   {"ι per Blink", 1625},     {"4ι per Blink", 6500},
+            {"real time", 1},         {"13ν per Blink", 13},     {"λ per Blink", 65},
+            {"5λ per Blink", 325},    {"ι per Blink", 1625},     {"4ι per Blink", 6500},
             {"η per Blink", 58500},   {"11η per Blink", 643500},
         };
         uint8_t i;
@@ -803,17 +805,17 @@ static void test_s15_6_vectors(void)
         uint16_t    pair[2];
     } vectors[4] = {
         {"A", INT64_C(1791460800000),
-         "Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Nonafracton Valley, Delta Trifracton End, "
-         "ε#5 34η 29ι 21λ 3ν",
-         "Delta Trifracton End ε#5 34η 29ι", {13, 0}},
+         "Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Tetrafracton Node, Delta Difracton Node, "
+         "ε#7 34η 29ι 8λ 8ν",
+         "Delta Difracton Node ε#7 34η 29ι", {13, 0}},
         {"B", INT64_C(946684800000),
-         "Alpha Hexafracton Node, Beta Difracton End, Gamma Didecafracton Node, Delta Trifracton Node, "
-         "ε#2 21η 12ι 6λ 5ν",
-         "Delta Trifracton Node ε#2 21η 12ι", {5, 6}},
+         "Alpha Hexafracton Node, Beta Difracton End, Gamma Pentafracton Peak, Delta Monofracton Peak, "
+         "ε#2 21η 12ι 2λ 25ν",
+         "Delta Monofracton Peak ε#2 21η 12ι", {5, 6}},
         {"C", INT64_C(2886085800000),
-         "Alpha Heptafracton Peak, Beta Difracton Peak, Gamma Monofracton End, Delta Pentafracton Peak, "
-         "ε#2 1η 23ι 1λ 21ν",
-         "Delta Pentafracton Peak ε#2 1η 23ι", {10, 3}},
+         "Alpha Heptafracton Peak, Beta Difracton Peak, Gamma Monofracton Node, Delta Difracton Valley, "
+         "ε#9 1η 23ι 0λ 46ν",
+         "Delta Difracton Valley ε#9 1η 23ι", {10, 3}},
         {"Anchor + 1 s", INT64_C(125593320816),
          "Alpha Hexafracton Peak, Beta Monofracton Peak, Gamma Monofracton Peak, Delta Monofracton Peak, "
          "ε#1 1η 0ι 0λ 3ν",
@@ -847,27 +849,91 @@ static void test_s15_6_vectors(void)
         CHECK(blink_start <= t && t - blink_start < 312 * 1000); /* a Blink is 310.92 ms */
     }
 
-    /* "The stamp at A is α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν" */
+    /* "The stamp at A is α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν" */
     CHECK(frc_date_at(CAT, a, &date) == FRC_OK);
     CHECK(frc_format_date(&date, FRC_DATE_LETTERS, FRC_UNIT_BLINK, text, sizeof text) > 0);
-    CHECK_STR(text, "α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν");
+    CHECK_STR(text, "α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν");
     /* ... and in the plain ASCII of the header's example */
     CHECK(frc_to_ascii(text, ascii, sizeof ascii) > 0);
-    CHECK_STR(ascii, "a#6 b#4 g#9 d#3 e#5 34h 29i 21l 3n");
+    CHECK_STR(ascii, "a#6 b#4 g#4 d#2 e#7 34h 29i 8l 8n");
     CHECK(frc_parse_date(ascii, NULL, &parsed, NULL) == FRC_OK);
-    CHECK(parsed.alpha == 6 && parsed.beta == 4 && parsed.gamma == 9 && parsed.delta == 3 &&
-          parsed.epsilon == 5 && parsed.eta == 34 && parsed.iota == 29 && parsed.lambda == 21 && parsed.nu == 3);
+    CHECK(parsed.alpha == 6 && parsed.beta == 4 && parsed.gamma == 4 && parsed.delta == 2 &&
+          parsed.epsilon == 7 && parsed.eta == 34 && parsed.iota == 29 && parsed.lambda == 8 && parsed.nu == 8);
 
-    /* "At A the depth-7 end is 3,372.428 s away (S12), which is the span 6ι 43λ" */
+    /* "At A the depth-7 end is 3,372.428 s away (S12), which is the span 6ι 16λ" */
     CHECK(frc_next_threshold(CAT, a, 6, &next) == FRC_OK);
     CHECK_EQ_I64(nearest_ms(next.time - a), 3372428);
     CHECK(frc_span_between(CAT, a, next.time, &span) == FRC_OK);
     CHECK(frc_format_span(&span, 0, text, sizeof text) > 0);
-    CHECK_STR(text, "6ι 43λ");
+    CHECK_STR(text, "6ι 16λ");
     /* and backwards it carries the minus sign */
     CHECK(frc_span_between(CAT, next.time, a, &span) == FRC_OK);
     CHECK(frc_format_span(&span, 0, text, sizeof text) > 0);
-    CHECK_STR(text, "−6ι 43λ");
+    CHECK_STR(text, "−6ι 16λ");
+}
+
+static void test_s15_7_helion_names(void)
+{
+    /* The table of S15.7, a line per column (one zeta cycle each). */
+    static const char *const names[77] = {
+        "Adam", "Seth", "Enos", "Cainan I", "Mahalaleel", "Jared", "Enoch", "Methuselah", "Lamech", "Noah", "Shem",
+        "Arphaxad", "Cainan II", "Shelah", "Eber", "Peleg", "Reu", "Serug", "Nahor", "Terah", "Abraham", "Isaac",
+        "Jacob", "Judah I", "Perez", "Hezron", "Arni", "Admin", "Amminadab", "Nahshon", "Sala", "Boaz", "Obed",
+        "Jesse", "David", "Nathan", "Mattatha", "Menna", "Melea", "Eliakim", "Jonam", "Joseph I", "Judah II", "Simeon",
+        "Levi I", "Matthat I", "Jorim", "Eliezer", "Joshua", "Er", "Elmadam", "Cosam", "Addi", "Melchi I", "Neri",
+        "Shealtiel", "Zerubbabel", "Rhesa", "Joanan", "Joda", "Josech", "Semein", "Mattathias I", "Maath", "Naggai", "Esli",
+        "Nahum", "Amos", "Mattathias II", "Joseph II", "Jannai", "Melchi II", "Levi II", "Matthat II", "Heli", "Joseph III", "Jesus",
+    };
+    static const struct { const char *name; int64_t unix_ms; uint8_t eta; const char *helion; } at[4] = {
+        {"A", INT64_C(1791460800000), 34, "Jesse"},
+        {"B", INT64_C(946684800000), 21, "Abraham"},
+        {"C", INT64_C(2886085800000), 1, "Adam"},
+        {"Anchor + 1 s", INT64_C(125593320816), 1, "Adam"},
+    };
+    char text[FRC_HELION_NAME_SIZE], other[FRC_HELION_NAME_SIZE];
+    frc_date_t date;
+    size_t longest = 0;
+    int i, j, n;
+
+    TEST_SECTION("S15.7 names of Helions");
+    for (i = 0; i < 77; i++) {
+        n = frc_format_helion_name((uint8_t)(i + 1), text, sizeof text);
+        CHECK(n == (int)strlen(names[i]));
+        CHECK_STR(text, names[i]);
+        CHECK_NOTE("Helion %d", i + 1);
+        longest = strlen(text) > longest ? strlen(text) : longest;
+        /* "Every name is ASCII" */
+        for (j = 0; text[j] != '\0'; j++) {
+            CHECK((unsigned char)text[j] < 0x80);
+        }
+    }
+    /* "Every name is different" */
+    for (i = 0; i < 77; i++) {
+        for (j = i + 1; j < 77; j++) {
+            CHECK(frc_format_helion_name((uint8_t)(i + 1), text, sizeof text) > 0);
+            CHECK(frc_format_helion_name((uint8_t)(j + 1), other, sizeof other) > 0);
+            CHECK(strcmp(text, other) != 0);
+        }
+    }
+    /* "13 characters at the longest (Mattathias II)" */
+    CHECK(longest == 13 && longest + 1 == FRC_HELION_NAME_SIZE);
+    /* "Admin and Arni in 3:33", "Abraham (21), David (35) and Jesus (77)" */
+    CHECK(frc_format_helion_name(27, text, sizeof text) > 0);
+    CHECK_STR(text, "Arni");
+    CHECK(frc_format_helion_name(28, text, sizeof text) > 0);
+    CHECK_STR(text, "Admin");
+    CHECK(frc_format_helion_name(35, text, sizeof text) > 0);
+    CHECK_STR(text, "David");
+    CHECK(frc_format_helion_name(77, text, sizeof text) > 0);
+    CHECK_STR(text, "Jesus");
+    /* "At the vectors of S15.6: A is in 34η Jesse, B in 21η Abraham, C and the anchor in 1η Adam" */
+    for (i = 0; i < 4; i++) {
+        CHECK(frc_date_at(CAT, FRC_TIME_FROM_MS(at[i].unix_ms), &date) == FRC_OK);
+        CHECK(date.eta == at[i].eta);
+        CHECK(frc_format_helion_name(date.eta, text, sizeof text) > 0);
+        CHECK_STR(text, at[i].helion);
+        CHECK_NOTE("vector %s", at[i].name);
+    }
 }
 
 /* ------------------------------------------------------------------------- */
@@ -884,65 +950,65 @@ static void test_s16_1_ladder(void)
     } rows[FRC_LEVEL_COUNT] = {
         { 0, "α", "Alpha",  0, "72.12 y", "439.4 pHz", FRC_BAND_NONE, "682.3 Pm"},
         { 1, "β", "Beta",  5, "14.42 y", "2.197 nHz", FRC_BAND_NONE, "136.5 Pm"},
-        { 2, "γ", "Gamma", 13, "1.110 y", "28.56 nHz", FRC_BAND_NONE, "10.50 Pm"},
-        { 3, "δ", "Delta",  5, "81.05 d", "142.8 nHz", FRC_BAND_NONE, "2.099 Pm"},
-        { 4, "ε", "Nuclide",  5, "16.21 d", "714.0 nHz", FRC_BAND_NONE, "419.9 Tm"},
+        { 2, "γ", "Gamma",  5, "2.885 y", "10.98 nHz", FRC_BAND_NONE, "27.29 Pm"},
+        { 3, "δ", "Delta",  5, "210.7 d", "54.92 nHz", FRC_BAND_NONE, "5.458 Pm"},
+        { 4, "ε", "Nuclide", 13, "16.21 d", "714.0 nHz", FRC_BAND_NONE, "419.9 Tm"},
         { 5, "ζ", "",  7, "2.316 d", "4.998 µHz", FRC_BAND_NONE, "59.98 Tm"},
         { 6, "η", "Helion", 11, "5.052 h", "54.98 µHz", FRC_BAND_NONE, "5.453 Tm"},
         { 7, "θ", "",  9, "33.68 min", "494.8 µHz", FRC_BAND_NONE, "605.9 Gm"},
         { 8, "ι", "Preon",  4, "8.421 min", "1.979 mHz", FRC_BAND_NONE, "151.5 Gm"},
         { 9, "κ", "",  5, "1.684 min", "9.896 mHz", FRC_BAND_NONE, "30.29 Gm"},
-        {10, "λ", "Flavon", 13, "7.773 s", "128.6 mHz", FRC_BAND_NONE, "2.330 Gm"},
-        {11, "μ", "",  5, "1.555 s", "643.2 mHz", FRC_BAND_NONE, "466.1 Mm"},
-        {12, "ν", "Blink",  5, "310.9 ms", "3.216 Hz", FRC_BAND_NONE, "93.21 Mm"},
+        {10, "λ", "Flavon",  5, "20.21 s", "49.48 mHz", FRC_BAND_NONE, "6.059 Gm"},
+        {11, "μ", "",  5, "4.042 s", "247.4 mHz", FRC_BAND_NONE, "1.212 Gm"},
+        {12, "ν", "Blink", 13, "310.9 ms", "3.216 Hz", FRC_BAND_NONE, "93.21 Mm"},
         {13, "ξ", "",  7, "44.42 ms", "22.51 Hz", FRC_BAND_AUDIBLE, "13.32 Mm"},
         {14, "ο", "", 11, "4.038 ms", "247.7 Hz", FRC_BAND_AUDIBLE, "1.211 Mm"},
         {15, "π", "",  9, "448.7 µs", "2.229 kHz", FRC_BAND_AUDIBLE, "134.5 km"},
         {16, "ρ", "",  4, "112.2 µs", "8.915 kHz", FRC_BAND_AUDIBLE, "33.63 km"},
         {17, "σ", "",  5, "22.43 µs", "44.58 kHz", FRC_BAND_RADIO, "6.725 km"},
-        {18, "τ", "", 13, "1.726 µs", "579.5 kHz", FRC_BAND_RADIO, "517.3 m"},
-        {19, "υ", "",  5, "345.1 ns", "2.898 MHz", FRC_BAND_RADIO, "103.5 m"},
-        {20, "φ", "",  5, "69.02 ns", "14.49 MHz", FRC_BAND_RADIO, "20.69 m"},
+        {18, "τ", "",  5, "4.487 µs", "222.9 kHz", FRC_BAND_RADIO, "1.345 km"},
+        {19, "υ", "",  5, "897.3 ns", "1.114 MHz", FRC_BAND_RADIO, "269.0 m"},
+        {20, "φ", "", 13, "69.02 ns", "14.49 MHz", FRC_BAND_RADIO, "20.69 m"},
         {21, "χ", "",  7, "9.861 ns", "101.4 MHz", FRC_BAND_RADIO, "2.956 m"},
         {22, "ψ", "", 11, "896.4 ps", "1.116 GHz", FRC_BAND_MICROWAVE, "268.7 mm"},
         {23, "ω", "",  9, "99.60 ps", "10.04 GHz", FRC_BAND_MICROWAVE, "29.86 mm"},
         {24, "α1", "",  4, "24.90 ps", "40.16 GHz", FRC_BAND_MICROWAVE, "7.465 mm"},
         {25, "β1", "",  5, "4.980 ps", "200.8 GHz", FRC_BAND_MICROWAVE, "1.493 mm"},
-        {26, "γ1", "", 13, "383.1 fs", "2.610 THz", FRC_BAND_INFRARED, "114.8 µm"},
-        {27, "δ1", "",  5, "76.62 fs", "13.05 THz", FRC_BAND_INFRARED, "22.97 µm"},
-        {28, "ε1", "",  5, "15.32 fs", "65.26 THz", FRC_BAND_INFRARED, "4.594 µm"},
+        {26, "γ1", "",  5, "996.0 fs", "1.004 THz", FRC_BAND_INFRARED, "298.6 µm"},
+        {27, "δ1", "",  5, "199.2 fs", "5.020 THz", FRC_BAND_INFRARED, "59.72 µm"},
+        {28, "ε1", "", 13, "15.32 fs", "65.26 THz", FRC_BAND_INFRARED, "4.594 µm"},
         {29, "ζ1", "",  7, "2.189 fs", "456.8 THz", FRC_BAND_VISIBLE, "656.3 nm"},
         {30, "η1", "", 11, "199.0 as", "5.025 PHz", FRC_BAND_ULTRAVIOLET, "59.66 nm"},
         {31, "θ1", "",  9, "22.11 as", "45.22 PHz", FRC_BAND_XRAY, "6.629 nm"},
         {32, "ι1", "",  4, "5.528 as", "180.9 PHz", FRC_BAND_XRAY, "1.657 nm"},
         {33, "κ1", "",  5, "1.106 as", "904.5 PHz", FRC_BAND_XRAY, "331.4 pm"},
-        {34, "λ1", "", 13, "85.05 zs", "11.76 EHz", FRC_BAND_XRAY, "25.50 pm"},
-        {35, "μ1", "",  5, "17.01 zs", "58.79 EHz", FRC_BAND_GAMMA, "5.099 pm"},
-        {36, "ν1", "",  5, "3.402 zs", "294.0 EHz", FRC_BAND_GAMMA, "1.020 pm"},
+        {34, "λ1", "",  5, "221.1 zs", "4.522 EHz", FRC_BAND_XRAY, "66.29 pm"},
+        {35, "μ1", "",  5, "44.22 zs", "22.61 EHz", FRC_BAND_XRAY, "13.26 pm"},
+        {36, "ν1", "", 13, "3.402 zs", "294.0 EHz", FRC_BAND_GAMMA, "1.020 pm"},
         {37, "ξ1", "",  7, "486.0 ys", "2.058 ZHz", FRC_BAND_GAMMA, "145.7 fm"},
         {38, "ο1", "", 11, "44.18 ys", "22.63 ZHz", FRC_BAND_GAMMA, "13.24 fm"},
         {39, "π1", "",  9, "4.909 ys", "203.7 ZHz", FRC_BAND_GAMMA, "1.472 fm"},
         {40, "ρ1", "",  4, "1.227 ys", "814.9 ZHz", FRC_BAND_GAMMA, "367.9 am"},
         {41, "σ1", "",  5, "2.454 × 10⁻²⁵ s", "4.074 YHz", FRC_BAND_GAMMA, "73.58 am"},
-        {42, "τ1", "", 13, "1.888 × 10⁻²⁶ s", "52.97 YHz", FRC_BAND_GAMMA, "5.660 am"},
-        {43, "υ1", "",  5, "3.776 × 10⁻²⁷ s", "264.8 YHz", FRC_BAND_GAMMA, "1.132 am"},
-        {44, "φ1", "",  5, "7.552 × 10⁻²⁸ s", "1.324 × 10²⁷ Hz", FRC_BAND_GAMMA, "226.4 zm"},
+        {42, "τ1", "",  5, "4.909 × 10⁻²⁶ s", "20.37 YHz", FRC_BAND_GAMMA, "14.72 am"},
+        {43, "υ1", "",  5, "9.818 × 10⁻²⁷ s", "101.9 YHz", FRC_BAND_GAMMA, "2.943 am"},
+        {44, "φ1", "", 13, "7.552 × 10⁻²⁸ s", "1.324 × 10²⁷ Hz", FRC_BAND_GAMMA, "226.4 zm"},
         {45, "χ1", "",  7, "1.079 × 10⁻²⁸ s", "9.269 × 10²⁷ Hz", FRC_BAND_GAMMA, "32.34 zm"},
         {46, "ψ1", "", 11, "9.808 × 10⁻³⁰ s", "1.020 × 10²⁹ Hz", FRC_BAND_GAMMA, "2.940 zm"},
         {47, "ω1", "",  9, "1.090 × 10⁻³⁰ s", "9.176 × 10²⁹ Hz", FRC_BAND_NONE, "326.7 ym"},
         {48, "α2", "",  4, "2.724 × 10⁻³¹ s", "3.671 × 10³⁰ Hz", FRC_BAND_NONE, "81.68 ym"},
         {49, "β2", "",  5, "5.449 × 10⁻³² s", "1.835 × 10³¹ Hz", FRC_BAND_NONE, "16.34 ym"},
-        {50, "γ2", "", 13, "4.191 × 10⁻³³ s", "2.386 × 10³² Hz", FRC_BAND_NONE, "1.257 ym"},
-        {51, "δ2", "",  5, "8.383 × 10⁻³⁴ s", "1.193 × 10³³ Hz", FRC_BAND_NONE, "2.513 × 10⁻²⁵ m"},
-        {52, "ε2", "",  5, "1.677 × 10⁻³⁴ s", "5.965 × 10³³ Hz", FRC_BAND_NONE, "5.026 × 10⁻²⁶ m"},
+        {50, "γ2", "",  5, "1.090 × 10⁻³² s", "9.176 × 10³¹ Hz", FRC_BAND_NONE, "3.267 ym"},
+        {51, "δ2", "",  5, "2.180 × 10⁻³³ s", "4.588 × 10³² Hz", FRC_BAND_NONE, "6.534 × 10⁻²⁵ m"},
+        {52, "ε2", "", 13, "1.677 × 10⁻³⁴ s", "5.965 × 10³³ Hz", FRC_BAND_NONE, "5.026 × 10⁻²⁶ m"},
         {53, "ζ2", "",  7, "2.395 × 10⁻³⁵ s", "4.175 × 10³⁴ Hz", FRC_BAND_NONE, "7.180 × 10⁻²⁷ m"},
         {54, "η2", "", 11, "2.177 × 10⁻³⁶ s", "4.593 × 10³⁵ Hz", FRC_BAND_NONE, "6.528 × 10⁻²⁸ m"},
         {55, "θ2", "",  9, "2.419 × 10⁻³⁷ s", "4.133 × 10³⁶ Hz", FRC_BAND_NONE, "7.253 × 10⁻²⁹ m"},
         {56, "ι2", "",  4, "6.048 × 10⁻³⁸ s", "1.653 × 10³⁷ Hz", FRC_BAND_NONE, "1.813 × 10⁻²⁹ m"},
         {57, "κ2", "",  5, "1.210 × 10⁻³⁸ s", "8.267 × 10³⁷ Hz", FRC_BAND_NONE, "3.626 × 10⁻³⁰ m"},
-        {58, "λ2", "", 13, "9.305 × 10⁻⁴⁰ s", "1.075 × 10³⁹ Hz", FRC_BAND_NONE, "2.790 × 10⁻³¹ m"},
-        {59, "μ2", "",  5, "1.861 × 10⁻⁴⁰ s", "5.374 × 10³⁹ Hz", FRC_BAND_NONE, "5.579 × 10⁻³² m"},
-        {60, "ν2", "",  5, "3.722 × 10⁻⁴¹ s", "2.687 × 10⁴⁰ Hz", FRC_BAND_NONE, "1.116 × 10⁻³² m"},
+        {58, "λ2", "",  5, "2.419 × 10⁻³⁹ s", "4.133 × 10³⁸ Hz", FRC_BAND_NONE, "7.253 × 10⁻³¹ m"},
+        {59, "μ2", "",  5, "4.839 × 10⁻⁴⁰ s", "2.067 × 10³⁹ Hz", FRC_BAND_NONE, "1.451 × 10⁻³¹ m"},
+        {60, "ν2", "", 13, "3.722 × 10⁻⁴¹ s", "2.687 × 10⁴⁰ Hz", FRC_BAND_NONE, "1.116 × 10⁻³² m"},
         {61, "ξ2", "",  7, "5.317 × 10⁻⁴² s", "1.881 × 10⁴¹ Hz", FRC_BAND_NONE, "1.594 × 10⁻³³ m"},
         {62, "ο2", "", 11, "4.834 × 10⁻⁴³ s", "2.069 × 10⁴² Hz", FRC_BAND_NONE, "1.449 × 10⁻³⁴ m"},
     };
@@ -1178,6 +1244,184 @@ static void test_s16_4_prefixes(void)
 /* ------------------------------------------------------------------------- */
 
 static int quick_start_ops;
+/* A wave digit as SPEC S17 writes it in its tables ("9^", "−9", "0^"). */
+static frc_wave_t s17_digit(uint32_t m, const char *text)
+{
+    frc_wave_t w = { 99, 9 };
+    CHECK(frc_parse_wave(m, text, &w, NULL) == FRC_OK);
+    return w;
+}
+
+/* `w` written as S17.7 and made ASCII, as the tables of S17 print it. */
+static int s17_is(uint32_t m, const frc_wave_t *w, const char *ascii)
+{
+    char text[32];
+    char plain[32];
+    if (frc_format_wave(m, w, text, sizeof text) < 0 || frc_to_ascii(text, plain, sizeof plain) < 0) {
+        return 0;
+    }
+    return strcmp(plain, ascii) == 0;
+}
+
+static void test_s17_wave_arithmetic(void)
+{
+    /* S17.3: sum, rule, y, result, the two phases and their sum mod 48 */
+    static const struct { const char *a, *b; int rule; int y; const char *out; uint32_t pa, pb; } SUMS[] = {
+        { "10", "5", 1, 15, "9^", 10, 5 },
+        { "12", "1", 1, 13, "11^", 12, 1 },
+        { "3", "5^", 2, 2, "2^", 3, 19 },
+        { "10", "\xE2\x88\x92" "5^", 2, -15, "-9", 10, 29 },
+        { "4^", "3^", 3, -7, "-7", 20, 21 },
+        { "7^", "\xE2\x88\x92" "5^", 3, -2, "-2", 17, 29 },
+        { "\xE2\x88\x92" "12", "12", 1, 0, "0", 36, 12 },
+        { "\xE2\x88\x92" "12", "\xE2\x88\x92" "12", 1, -24, "0^", 36, 36 },
+    };
+    /* S17.4: S, v1, v2, V, one digit, carry, the digit with the carry */
+    static const struct { const char *a, *b; int sum, v1, v2, net; const char *one; int carry; const char *low; } INTER[] = {
+        { "10", "5", 15, 2, 7, 9, "9^", 1, "-10" },
+        { "3", "5^", 8, 9, -7, 2, "8", 0, "8" },
+        { "\xE2\x88\x92" "9", "\xE2\x88\x92" "8", -17, 3, 4, 7, "-7^", -1, "8" },
+        { "6^", "6", 12, -6, 6, 0, "12", 0, "12" },
+    };
+    /* S17.5: W1, W2, the factor, the times, the phase, the digit */
+    static const struct { const char *a, *b; uint32_t factor; int times; uint32_t phase; const char *out; } SCALES[] = {
+        { "10", "5", 10, 5, 2, "2" },
+        { "5^", "\xE2\x88\x92" "2", 19, -2, 10, "10" },
+        { "1", "0^", 1, 24, 24, "0^" },
+    };
+    const uint32_t m = 12;
+    frc_wave_t a;
+    frc_wave_t b;
+    frc_wave_t w;
+    frc_wave_sum_t sum;
+    frc_wave_interference_t inter;
+    frc_wave_scale_t scale;
+    frc_wave_pair_t pair;
+    uint32_t phase;
+    int32_t signed_phase;
+    size_t i;
+
+    TEST_SECTION("S17.1 phases (M = 12)");
+    for (i = 0; i < 49; i++) {
+        static const char *const AT[49] = {
+            "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12",
+            "11^", "10^", "9^", "8^", "7^", "6^", "5^", "4^", "3^", "2^", "1^", "0^",
+            "-1^", "-2^", "-3^", "-4^", "-5^", "-6^", "-7^", "-8^", "-9^", "-10^", "-11^",
+            "-12", "-11", "-10", "-9", "-8", "-7", "-6", "-5", "-4", "-3", "-2", "-1", "0",
+        };
+        CHECK(frc_wave_at_phase(m, (int64_t)i, &w) == FRC_OK && s17_is(m, &w, AT[i]));
+        CHECK(frc_wave_phase(m, &w, &phase) == FRC_OK && phase == (uint32_t)(i % 48));
+    }
+    CHECK(frc_wave_signed_phase(m, 24, &signed_phase) == FRC_OK && signed_phase == 24);
+    CHECK(frc_wave_signed_phase(m, 25, &signed_phase) == FRC_OK && signed_phase == -23);
+    CHECK(frc_wave_signed_phase(m, -1, &signed_phase) == FRC_OK && signed_phase == -1);
+
+    TEST_SECTION("S17.3 superposition");
+    for (i = 0; i < sizeof SUMS / sizeof SUMS[0]; i++) {
+        a = s17_digit(m, SUMS[i].a);
+        b = s17_digit(m, SUMS[i].b);
+        CHECK(frc_wave_add(m, &a, &b, &sum) == FRC_OK);
+        CHECK_EQ_I64(sum.rule, SUMS[i].rule);
+        CHECK_EQ_I64(sum.raw, SUMS[i].y);
+        CHECK(s17_is(m, &sum.out, SUMS[i].out));
+        CHECK(frc_wave_phase(m, &a, &phase) == FRC_OK && phase == SUMS[i].pa);
+        CHECK(frc_wave_phase(m, &b, &phase) == FRC_OK && phase == SUMS[i].pb);
+        CHECK(frc_wave_phase(m, &sum.out, &phase) == FRC_OK && phase == (SUMS[i].pa + SUMS[i].pb) % 48u);
+    }
+    /* "over the peak", "under the valley" */
+    a = s17_digit(m, "10");
+    b = s17_digit(m, "5");
+    CHECK(frc_wave_add(m, &a, &b, &sum) == FRC_OK && sum.bounce == FRC_BOUNCE_CREST);
+    b = s17_digit(m, "\xE2\x88\x92" "5^");
+    CHECK(frc_wave_add(m, &a, &b, &sum) == FRC_OK && sum.bounce == FRC_BOUNCE_TROUGH);
+    /* 3 (-) 5^: (-)5^ = -5^, rule 2, y = -8, -8^, phases 3 - 19 = -16 = 32 */
+    a = s17_digit(m, "3");
+    b = s17_digit(m, "5^");
+    CHECK(frc_wave_subtract(m, &a, &b, &sum) == FRC_OK && s17_is(m, &sum.addend, "-5^") && sum.rule == 2
+          && sum.raw == -8 && s17_is(m, &sum.out, "-8^"));
+    CHECK(frc_wave_phase(m, &sum.out, &phase) == FRC_OK && phase == 32);
+    /* -12 (-) 12: (-)12 = -12, rule 1, y = -24, 0^ */
+    a = s17_digit(m, "\xE2\x88\x92" "12");
+    b = s17_digit(m, "12");
+    CHECK(frc_wave_subtract(m, &a, &b, &sum) == FRC_OK && s17_is(m, &sum.addend, "-12") && sum.rule == 1
+          && sum.raw == -24 && s17_is(m, &sum.out, "0^"));
+    /* M = 4 and M = 2 */
+    a = s17_digit(4, "3");
+    b = s17_digit(4, "2");
+    CHECK(frc_wave_add(4, &a, &b, &sum) == FRC_OK && sum.rule == 1 && sum.raw == 5 && s17_is(4, &sum.out, "3^"));
+    a = s17_digit(4, "3^");
+    b = s17_digit(4, "2^");
+    CHECK(frc_wave_add(4, &a, &b, &sum) == FRC_OK && sum.rule == 3 && sum.raw == -5 && s17_is(4, &sum.out, "-3^"));
+    CHECK(frc_wave_phase(4, &sum.out, &phase) == FRC_OK && phase == 11);
+    a = s17_digit(2, "1");
+    b = s17_digit(2, "2");
+    CHECK(frc_wave_add(2, &a, &b, &sum) == FRC_OK && s17_is(2, &sum.out, "1^"));
+
+    TEST_SECTION("S17.4 interference");
+    for (i = 0; i < sizeof INTER / sizeof INTER[0]; i++) {
+        a = s17_digit(m, INTER[i].a);
+        b = s17_digit(m, INTER[i].b);
+        CHECK(frc_wave_interfere(m, &a, &b, &inter) == FRC_OK);
+        CHECK_EQ_I64(inter.sum, INTER[i].sum);
+        CHECK_EQ_I64(inter.velocity[0], INTER[i].v1);
+        CHECK_EQ_I64(inter.velocity[1], INTER[i].v2);
+        CHECK_EQ_I64(inter.net, INTER[i].net);
+        CHECK(s17_is(m, &inter.out, INTER[i].one));
+        CHECK_EQ_I64(inter.carry, INTER[i].carry);
+        CHECK(s17_is(m, &inter.low, INTER[i].low));
+    }
+    /* not a phase operation: 3 (+) 5^ is 2^, 3 [+] 5^ is 8 */
+    a = s17_digit(m, "3");
+    b = s17_digit(m, "5^");
+    CHECK(frc_wave_add(m, &a, &b, &sum) == FRC_OK && s17_is(m, &sum.out, "2^"));
+    CHECK(frc_wave_interfere(m, &a, &b, &inter) == FRC_OK && s17_is(m, &inter.out, "8"));
+
+    TEST_SECTION("S17.5 scaling");
+    for (i = 0; i < sizeof SCALES / sizeof SCALES[0]; i++) {
+        a = s17_digit(m, SCALES[i].a);
+        b = s17_digit(m, SCALES[i].b);
+        CHECK(frc_wave_scale(m, &a, &b, &scale) == FRC_OK);
+        CHECK_EQ_I64(scale.factor, SCALES[i].factor);
+        CHECK_EQ_I64(scale.times, SCALES[i].times);
+        CHECK_EQ_I64(scale.product, (int64_t)SCALES[i].factor * SCALES[i].times);
+        CHECK_EQ_I64(scale.phase, SCALES[i].phase);
+        CHECK(s17_is(m, &scale.out, SCALES[i].out));
+    }
+
+    TEST_SECTION("S17.6 beat and carrier");
+    a = s17_digit(m, "10");
+    b = s17_digit(m, "5");
+    CHECK(frc_wave_pair(m, &a, &b, &pair) == FRC_OK);
+    CHECK(s17_is(m, &pair.beat, "5") && s17_is(m, &pair.carrier, "9^"));
+    CHECK(s17_is(m, &pair.first[0], "10") && s17_is(m, &pair.first[1], "-10^"));
+    CHECK(s17_is(m, &pair.second[0], "5") && s17_is(m, &pair.second[1], "-5^"));
+
+    TEST_SECTION("S17.7 written form");
+    {
+        char text[32];
+        int dropped = 7;
+        w.x = 9;
+        w.sigma = -1;
+        CHECK(frc_format_wave(m, &w, text, sizeof text) == 3 && strcmp(text, "9\xCC\x87") == 0);
+        w.x = -9;
+        CHECK(frc_format_wave(m, &w, text, sizeof text) == 6 && strcmp(text, "\xE2\x88\x92" "9\xCC\x87") == 0);
+        w.x = 0;
+        CHECK(frc_format_wave(m, &w, text, sizeof text) == 3 && strcmp(text, "0\xCC\x87") == 0);
+        w.x = -12;
+        w.sigma = 1;
+        CHECK(frc_format_wave(m, &w, text, sizeof text) == 5 && strcmp(text, "\xE2\x88\x92" "12") == 0);
+        /* the readers' forms */
+        CHECK(frc_parse_wave(m, " - 9 ^ ", &w, &dropped) == FRC_OK && w.x == -9 && w.sigma == -1 && dropped == 0);
+        CHECK(frc_parse_wave(m, "+9.", &w, NULL) == FRC_OK && w.x == 9 && w.sigma == -1);
+        CHECK(frc_parse_wave(m, "9\xCB\x99", &w, NULL) == FRC_OK && w.x == 9 && w.sigma == -1);
+        CHECK(frc_parse_wave(m, "\xE2\x88\x92" "0", &w, NULL) == FRC_OK && w.x == 0 && w.sigma == 1);
+        CHECK(frc_parse_wave(m, "12^", &w, &dropped) == FRC_OK && w.x == 12 && w.sigma == 1 && dropped == 1);
+        CHECK(frc_parse_wave(m, "13", &w, NULL) == FRC_ERR_RANGE);
+        CHECK(frc_parse_wave(m, "1.5", &w, NULL) == FRC_ERR_PARSE);
+        CHECK(frc_parse_wave(m, "", &w, NULL) == FRC_ERR_PARSE);
+    }
+}
+
 static void quick_start_sink(void *ctx, frc_path_op_t op, const int16_t *pts)
 {
     (void)ctx;
@@ -1198,14 +1442,14 @@ static void test_quick_start(void)
     frc_date_t date;   char text[96];
     if (frc_date_at(cat, now, &date) == FRC_OK)
         frc_format_date(&date, FRC_DATE_SHORT, FRC_UNIT_PREON, text, sizeof text);
-    // -> "Delta Trifracton End ε#5 34η 29ι"
+    // -> "Delta Difracton Node ε#7 34η 29ι"
     frc_odometer_t helion;                       // the basic reading (S15.3)
     frc_odometer_at(cat, now, 6, 2, 2, &helion); // level 6, 2 strokes, 2 glyphs
     // draw helion.digit[0..1] with frc_glyph_from_index + frc_glyph_path,
     // redraw at helion.next_change.
     /* ---- end of the header's text ---- */
 
-    CHECK_STR(text, "Delta Trifracton End ε#5 34η 29ι");
+    CHECK_STR(text, "Delta Difracton Node ε#7 34η 29ι");
     CHECK(helion.digit[0] == 13 && helion.digit[1] == 0);
     for (i = 0; i < helion.count; i++) {
         frc_glyph_t glyph;
@@ -1227,7 +1471,7 @@ static void test_quick_start(void)
         CHECK(later.next_change - helion.next_change > 70 * FRC_US_PER_SECOND &&
               later.next_change - helion.next_change < 72 * FRC_US_PER_SECOND);
     }
-    CHECK_STR(FRC_SPEC_VERSION, "2.2.0");
+    CHECK_STR(FRC_SPEC_VERSION, "3.0.0");
     /* the library's own version, and its three parts agree with the string */
     CHECK_STR(FRC_VERSION, "0.2.0");
     {
@@ -1251,11 +1495,13 @@ int main(void)
     test_s15_date_forms();
     test_s15_cycle_names_and_spans();
     test_s15_6_vectors();
+    test_s15_7_helion_names();
     test_s16_1_ladder();
     test_s16_2_bands();
     test_s16_3_media();
     test_s16_4_prefixes();
     test_s16_5_vectors();
+    test_s17_wave_arithmetic();
     test_quick_start();
     return TEST_SUMMARY("spec");
 }

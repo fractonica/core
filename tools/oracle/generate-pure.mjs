@@ -40,6 +40,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SEQUENCE as SPEC_SEQUENCE } from './reference.mjs'; // the constant only: the reference is not loaded
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -118,7 +119,7 @@ const superscript = (k) => [...String(k)].map((c) => SUPERSCRIPT[c]).join('');
 /* SPEC S3.1: the hierarchy                                                   */
 /* ------------------------------------------------------------------------- */
 
-const SEQUENCE = [5n, 13n, 5n, 5n, 7n, 11n, 9n, 4n];
+const SEQUENCE = SPEC_SEQUENCE.map(BigInt); // [5, 5, 5, 13, 7, 11, 9, 4]
 const LEVEL_COUNT = 63;
 const BLINK_LEVEL = 12;
 /** P[0..63]: P(0) = 1, P(L) = P(L-1) * S[(L-1) mod 8]. */
@@ -173,7 +174,7 @@ function decimal(text) {
 
 function readSpec(specPath) {
   const spec = fs.readFileSync(specPath, 'utf8');
-  check(/^Version 2\.2\.0\./m.test(spec.slice(0, 400)), 'SPEC.md is not version 2.2.0');
+  check(/^Version 3\.0\.0\./m.test(spec.slice(0, 400)), 'SPEC.md is not version 3.0.0');
 
   // S16.4: "P(12) = 7319812500", one line per level
   const prefixes = [...section(spec, '### 16.4 ', '### 16.5 ').matchAll(/^P\((\d+)\) = (\d+)$/gm)].map((m) => [Number(m[1]), BigInt(m[2])]);
@@ -492,7 +493,7 @@ for (let level = 0; level <= BLINK_LEVEL; level++)
   const textOf = (level, unit) => inUnitRows.find((r) => r.level === level && r.unit === unit).text;
   const HELION = 5, PREON = 6, FLAVON = 7, BLINK = 8;
   checkEqual(textOf(6, BLINK), `58${NNBSP}500ν`, 'a Helion in Blinks');
-  checkEqual(textOf(6, FLAVON), `2${NNBSP}340λ`, 'a Helion in Flavons');
+  checkEqual(textOf(6, FLAVON), '900λ', 'a Helion in Flavons');
   checkEqual(textOf(6, PREON), '36ι', 'a Helion in Preons');
   checkEqual(textOf(6, HELION), '1η', 'a Helion in Helions');
   checkEqual(textOf(5, HELION), '11η', 'level 5 in Helions');
@@ -516,8 +517,8 @@ for (let level = 0; level < LEVEL_COUNT; level++) {
   const rate = (level, digits) => levelRate(level, digits).replace(new RegExp(NNBSP, 'g'), ' ');
   // fractonica.h, frc_level_per_blink and frc_format_per_blink; SPEC S15.5
   checkEqual(rate(12, 0), '1 pB', 'the Blink');
-  checkEqual(rate(11, 0), '1 per 5 Blinks', 'mu (design ruling 3)');
-  checkEqual(rate(10, 0), '1 per 25 Blinks', 'the Flavon: exactly 1/25 has a whole reciprocal (design ruling 3)');
+  checkEqual(rate(11, 0), '1 per 13 Blinks', 'mu (design ruling 3)');
+  checkEqual(rate(10, 0), '1 per 65 Blinks', 'the Flavon: exactly 1/65 has a whole reciprocal (design ruling 3)');
   checkEqual(rate(9, 0), '1 per 325 Blinks', 'kappa');
   checkEqual(rate(6, 0), '1 per 58 500 Blinks', 'the Helion');
   checkEqual(rate(0, 0), '1 per 7 319 812 500 Blinks', 'the Alpha');
@@ -525,7 +526,7 @@ for (let level = 0; level < LEVEL_COUNT; level++) {
   checkEqual([13, 14, 15, 16].map((L) => rate(L, 0)).join(', '), '7 pB, 77 pB, 693 pB, 2 772 pB', 'S15.5');
   checkEqual([13, 14, 15, 16].map((L) => rate(L, 4)).join(', '), '7 pB, 77 pB, 693 pB, 2 772 pB', 'S15.5, four digits asked');
   // below 1 000 000 in full whatever is asked; from there a power of ten
-  checkEqual(rate(19, 4), '900 900 pB', 'level 19 is the last below a million');
+  checkEqual(rate(19, 4), '346 500 pB', 'level 19 is the last below a million');
   checkEqual(rate(20, 0), '4 504 500 pB', 'level 20 in full');
   checkEqual(rate(20, 4), `4.504 ${TIMES} 10${superscript(6)} pB`, 'level 20, four digits: 4.5045 is a tie and goes to even');
   checkEqual(rate(20, 2), `4.5 ${TIMES} 10${superscript(6)} pB`, 'level 20, two digits');
@@ -561,10 +562,10 @@ for (let level = 0; level < LEVEL_COUNT; level++)
   // a Helion of sound in air: 58500 * 343 / 299792458 = 0.0669 Blinks = 5.15 omicron
   checkEqual(textOf(6, AIR), '5.15ο', 'a Helion of sound in air');
   // the examples of the function's comment are real rows: a Helion of each medium, and three more
-  checkEqual(media.map((m, i) => textOf(6, i)).join(' | '), `1η | 24ι 1λ | 3.5ν | 2.05ξ | 5.15ο | 1.80ο | 6.15χ`, 'a Helion in every medium');
-  checkEqual(textOf(12, 2), '10.8τ', 'a Blink of sound in diamond');
+  checkEqual(media.map((m, i) => textOf(6, i)).join(' | '), `1η | 24ι 26ν | 3.5ν | 2.05ξ | 5.15ο | 1.80ο | 6.15χ`, 'a Helion in every medium');
+  checkEqual(textOf(12, 2), '4.16τ', 'a Blink of sound in diamond');
   checkEqual(textOf(57, 6), `8.35 ${TIMES} 10${superscript(-8)} ο2`, 'level 57 of chemical transport');
-  checkEqual(textOf(0, 1), '3β 4γ', 'an Alpha of light in a bounded medium');
+  checkEqual(textOf(0, 1), '3β 1γ', 'an Alpha of light in a bounded medium');
 }
 
 /** Speeds chosen to stand on every edge of the rule. c is whole, so k * c / d is exact. */
@@ -592,14 +593,14 @@ let sweepCount = 0;  // then every twentieth of a Blink, then the random stream
   add(12, 264999n * c, 100000n, '2.64999 Blinks', '2.6ν');
   add(12, 995n * c, 100n, 'exactly 9.95 Blinks', '10ν');
   add(12, 1245n * c, 100n, '12.45 Blinks: no decimal from 10 up', '12ν');
-  add(12, 2499n * c, 100n, '24.99 Blinks', '24ν');
-  add(11, c, 5n, 'a fifth of light at mu: exactly one Blink', '1ν');
-  add(10, 26n * c, 25n, 'one Blink more than a Flavon', '1λ 1ν');
+  add(12, 6499n * c, 100n, '64.99 Blinks: just short of a Flavon', '64ν');
+  add(11, c, 13n, 'a thirteenth of light at mu: exactly one Blink', '1ν');
+  add(10, 66n * c, 65n, 'one Blink more than a Flavon', '1λ 1ν');
   add(8, 1626n * c, 1625n, 'a Preon and a Blink: the zero Flavons are skipped', '1ι 1ν');
   // a rest that is a whole number of quarter Blinks: frc_span_t takes the rest as whole quarters and a part
   // of one, and an exact half (or quarter) stands on the border between two of them
   add(12, 5n * c, 2n, 'exactly 2.5 Blinks', '2.5ν');
-  add(11, c, 2n, 'half a mu of light: 2.5 Blinks again', '2.5ν');
+  add(11, c, 2n, 'half a mu of light: 6.5 Blinks, a half again', '6.5ν');
   add(6, 5n * c, 117000n, '2.5 Blinks from the Helion', '2.5ν');
   add(12, 3n * c, 2n, 'exactly 1.5 Blinks', '1.5ν');
   add(12, 19n * c, 2n, 'exactly 9.5 Blinks', '9.5ν');
@@ -625,11 +626,11 @@ let sweepCount = 0;  // then every twentieth of a Blink, then the random stream
   add(12, 1055n * c, 100n * R(14), '10.55 omicron: the tie goes to the even 10.6', '10.6ο');
   add(12, 1094n * c, 100n * R(14), '10.94 omicron', '10.9ο');
   add(12, 1095n * c, 100n * R(14), '10.95 omicron: the tie goes to the even 11.0, one xi', '1.00ξ');
-  // tau, 13 to the sigma
-  add(12, 1294n * c, 100n * R(18), '12.94 tau', '12.9τ');
-  add(12, 1295n * c, 100n * R(18), '12.95 tau: the tie goes to the even 13.0, one sigma', '1.00σ');
-  add(17, 1295n * c, 1300n, 'the same from level 17', '1.00σ');
-  add(18, 1294n * c, 100n, 'the same from level 18, faster than light', '12.9τ');
+  // tau, 5 to the sigma
+  add(12, 4994n * c, 1000n * R(18), '4.994 tau', '4.99τ');
+  add(12, 4995n * c, 1000n * R(18), '4.995 tau: the tie goes to the even 5.00, one sigma', '1.00σ');
+  add(17, 4995n * c, 5000n, 'the same from level 17', '1.00σ');
+  add(18, 4994n * c, 1000n, 'the same from level 18, faster than light', '4.99τ');
   // a deep level and a fast wave: up the ladder from the level asked
   add(62, MAX, 1n, 'the fastest speed at the last rung');
   add(13, MAX, 1n, 'the fastest speed at xi: billions of Blinks');
@@ -697,7 +698,7 @@ o.push([
   ' * oracle_pure.h - expected texts of the pure wordings (fractonica.h, "Pure wording"; src/frc_pure.c).',
   ' *',
   ' * GENERATED by tools/oracle/generate-pure.mjs. DO NOT EDIT: change the generator and run it again.',
-  ' * Source of truth: SPEC.md 2.2.0 (S3.1 factors, S3.4 names, S15.1 units, S15.4 spans, S15.5 pB, S16.3 media)',
+  ' * Source of truth: SPEC.md 3.0.0 (S3.1 factors, S3.4 names, S15.1 units, S15.4 spans, S15.5 pB, S16.3 media)',
   ' * and the rules of fractonica.h, stated once more on exact BigInt rationals. Nothing here was',
   ' * computed by the C library.',
   ' *',

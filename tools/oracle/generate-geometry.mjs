@@ -24,7 +24,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { importReference } from './reference.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -45,8 +46,9 @@ function parseArgs(argv) {
 
 const opts = parseArgs(process.argv.slice(2));
 
-/* The reference is a classic script that installs globalThis.Fractonica. */
-await import(pathToFileURL(opts.reference).href);
+/* The reference is a classic script that installs globalThis.Fractonica; reference.mjs gives it the
+ * factor sequence of SPEC 3.0.0 (in memory: the reference itself is never written). */
+await importReference(opts.reference);
 const F = globalThis.Fractonica;
 if (!F) throw new Error('The reference library did not define globalThis.Fractonica.');
 const clock = F.create({ timeScale: 'unix' });

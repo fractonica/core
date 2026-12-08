@@ -633,9 +633,9 @@ static void test_catalogue_init(void)
 
 static void test_factors_and_prefixes(void)
 {
-    static const uint8_t S[8] = {5, 13, 5, 5, 7, 11, 9, 4}; /* SPEC S3.1 */
+    static const uint8_t S[8] = {5, 5, 5, 13, 7, 11, 9, 4}; /* SPEC S3.1 */
     /* SPEC S3.3, column "Siblings", levels 1..13 */
-    static const uint8_t SIBLINGS[14] = {0, 5, 13, 5, 5, 7, 11, 9, 4, 5, 13, 5, 5, 7};
+    static const uint8_t SIBLINGS[14] = {0, 5, 5, 5, 13, 7, 11, 9, 4, 5, 5, 5, 13, 7};
     char text[64], expected[64];
     uint64_t p = 1;
     int level, size;
@@ -838,10 +838,10 @@ static void test_units(void)
 {
     /* SPEC S15.1, by frc_unit_t */
     static const uint8_t LEVELS[9] = {0, 1, 2, 3, 4, 6, 8, 10, 12};
-    static const uint8_t PARTS[9] = {5, 13, 5, 5, 77, 36, 65, 25, 0};
+    static const uint8_t PARTS[9] = {5, 5, 5, 13, 77, 36, 25, 65, 0};
     static const char *const NAMES[9] = {"Alpha", "Beta", "Gamma", "Delta", "Nuclide", "Helion", "Preon", "Flavon", "Blink"};
     static const char *const SYMBOLS[9] = {"α", "β", "γ", "δ", "ε", "η", "ι", "λ", "ν"};
-    static const uint64_t BLINKS[9] = {UINT64_C(7319812500), UINT64_C(1463962500), 112612500, 22522500, 4504500, 58500, 1625, 25, 1};
+    static const uint64_t BLINKS[9] = {UINT64_C(7319812500), UINT64_C(1463962500), 292792500, 58558500, 4504500, 58500, 1625, 65, 1};
     char text[16], expected[16];
     int u, level;
 
@@ -1112,7 +1112,7 @@ static void test_cycles_against_oracle(void)
 static void test_cycle_counts(void)
 {
     /* ceil(69 * P(L) / 4) for L = 0..7, worked by hand from the prefixes of SPEC S3.3 */
-    static const uint64_t COUNTS[8] = {18, 87, 1122, 5607, 28032, 196219, 2158407, 19425657};
+    static const uint64_t COUNTS[8] = {18, 87, 432, 2157, 28032, 196219, 2158407, 19425657};
     frc_cycle_t c;
     frc_time_t points[5];
     int level;

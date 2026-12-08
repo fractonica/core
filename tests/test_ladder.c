@@ -680,7 +680,8 @@ static void test_bands(void)
     CHECK_EQ_I64(frc_band(29, REFERENCE), FRC_BAND_VISIBLE);   /* zeta1: red light */
     CHECK_EQ_I64(frc_band(30, REFERENCE), FRC_BAND_ULTRAVIOLET);
     CHECK_EQ_I64(frc_band(31, REFERENCE), FRC_BAND_XRAY);
-    CHECK_EQ_I64(frc_band(35, REFERENCE), FRC_BAND_GAMMA);
+    CHECK_EQ_I64(frc_band(35, REFERENCE), FRC_BAND_XRAY);      /* mu1: 22.6 EHz, under 30 EHz */
+    CHECK_EQ_I64(frc_band(36, REFERENCE), FRC_BAND_GAMMA);
     CHECK_EQ_I64(frc_band(46, REFERENCE), FRC_BAND_GAMMA);
     CHECK_EQ_I64(frc_band(47, REFERENCE), FRC_BAND_NONE);      /* 9.2e29 Hz: past the top */
     CHECK_EQ_I64(frc_band(62, REFERENCE), FRC_BAND_NONE);
@@ -1424,7 +1425,7 @@ static void test_sci_to_double(void)
         CHECK_EQ_U64(bits_of(frc_sci_to_double(&sci)), v->bits);
         CHECK_NOTE("sci_double vector %u: %" PRIu64 "e%d", i, v->value.mantissa, v->value.exp10);
     }
-    /* LADDER.md: 28 of them are not the double of the exact quotient, which is why
+    /* LADDER.md: 22 of them are not the double of the exact quotient, which is why
      * frc_period_seconds and its siblings do not go through frc_sci_t. The table is
      * period, frequency, vacuum length of each row of oracle_ladder_full. */
     for (i = 0; i < ORACLE_LADDER_FULL_COUNT; i++) {
@@ -1433,7 +1434,7 @@ static void test_sci_to_double(void)
         differ += oracle_ladder_sci_double[3 * i + 1].bits != row->frequency_bits;
         differ += oracle_ladder_sci_double[3 * i + 2].bits != row->length_bits;
     }
-    CHECK_EQ_U64(differ, 28);
+    CHECK_EQ_U64(differ, 22);
 
     TEST_SECTION("frc_sci_to_double against the C library, exponents -140 .. 140");
     for (i = 0; i < 20000; i++) {

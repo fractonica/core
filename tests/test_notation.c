@@ -217,17 +217,17 @@ static void test_spec_vectors(void)
         const char *brief;
     } V[] = {
         {"A", INT64_C(1791460800000),
-         "Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Nonafracton Valley, Delta Trifracton End, "
-         "\xCE\xB5#5 34\xCE\xB7 29\xCE\xB9 21\xCE\xBB 3\xCE\xBD",
-         "Delta Trifracton End \xCE\xB5#5 34\xCE\xB7 29\xCE\xB9"},
+         "Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Tetrafracton Node, Delta Difracton Node, "
+         "\xCE\xB5#7 34\xCE\xB7 29\xCE\xB9 8\xCE\xBB 8\xCE\xBD",
+         "Delta Difracton Node \xCE\xB5#7 34\xCE\xB7 29\xCE\xB9"},
         {"B", INT64_C(946684800000),
-         "Alpha Hexafracton Node, Beta Difracton End, Gamma Didecafracton Node, Delta Trifracton Node, "
-         "\xCE\xB5#2 21\xCE\xB7 12\xCE\xB9 6\xCE\xBB 5\xCE\xBD",
-         "Delta Trifracton Node \xCE\xB5#2 21\xCE\xB7 12\xCE\xB9"},
+         "Alpha Hexafracton Node, Beta Difracton End, Gamma Pentafracton Peak, Delta Monofracton Peak, "
+         "\xCE\xB5#2 21\xCE\xB7 12\xCE\xB9 2\xCE\xBB 25\xCE\xBD",
+         "Delta Monofracton Peak \xCE\xB5#2 21\xCE\xB7 12\xCE\xB9"},
         {"C", INT64_C(2886085800000),
-         "Alpha Heptafracton Peak, Beta Difracton Peak, Gamma Monofracton End, Delta Pentafracton Peak, "
-         "\xCE\xB5#2 1\xCE\xB7 23\xCE\xB9 1\xCE\xBB 21\xCE\xBD",
-         "Delta Pentafracton Peak \xCE\xB5#2 1\xCE\xB7 23\xCE\xB9"},
+         "Alpha Heptafracton Peak, Beta Difracton Peak, Gamma Monofracton Node, Delta Difracton Valley, "
+         "\xCE\xB5#9 1\xCE\xB7 23\xCE\xB9 0\xCE\xBB 46\xCE\xBD",
+         "Delta Difracton Valley \xCE\xB5#9 1\xCE\xB7 23\xCE\xB9"},
         {"anchor + 1 s", INT64_C(125593320816),
          "Alpha Hexafracton Peak, Beta Monofracton Peak, Gamma Monofracton Peak, Delta Monofracton Peak, "
          "\xCE\xB5#1 1\xCE\xB7 0\xCE\xB9 0\xCE\xBB 3\xCE\xBD",
@@ -251,32 +251,32 @@ static void test_spec_vectors(void)
     /* "The stamp at A is ..." */
     CHECK_EQ_I64(frc_date_at(CAT, T_A, &d), FRC_OK);
     CHECK(frc_format_date(&d, FRC_DATE_LETTERS, FRC_UNIT_BLINK, text, sizeof text) > 0);
-    CHECK_STR(text, "\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#9 \xCE\xB4#3 \xCE\xB5#5 34\xCE\xB7 29\xCE\xB9 21\xCE\xBB 3\xCE\xBD");
+    CHECK_STR(text, "\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#4 \xCE\xB4#2 \xCE\xB5#7 34\xCE\xB7 29\xCE\xB9 8\xCE\xBB 8\xCE\xBD");
     CHECK_STR(text, ORACLE_NOTATION_S15_6_STAMP_A);
 
     /* the examples in the comments of fractonica.h */
     CHECK(frc_format_date(&d, FRC_DATE_FULL, FRC_UNIT_PREON, text, sizeof text) > 0);
-    CHECK_STR(text, "Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Nonafracton Valley, "
-                    "Delta Trifracton End, \xCE\xB5#5 34\xCE\xB7 29\xCE\xB9");
+    CHECK_STR(text, "Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Tetrafracton Node, "
+                    "Delta Difracton Node, \xCE\xB5#7 34\xCE\xB7 29\xCE\xB9");
     CHECK(frc_format_date(&d, FRC_DATE_LETTERS, FRC_UNIT_PREON, text, sizeof text) > 0);
-    CHECK_STR(text, "\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#9 \xCE\xB4#3 \xCE\xB5#5 34\xCE\xB7 29\xCE\xB9");
+    CHECK_STR(text, "\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#4 \xCE\xB4#2 \xCE\xB5#7 34\xCE\xB7 29\xCE\xB9");
     CHECK(frc_format_date(&d, FRC_DATE_SHORT_LETTERS, FRC_UNIT_PREON, text, sizeof text) > 0);
-    CHECK_STR(text, "\xCE\xB4#3 \xCE\xB5#5 34\xCE\xB7 29\xCE\xB9");
+    CHECK_STR(text, "\xCE\xB4#2 \xCE\xB5#7 34\xCE\xB7 29\xCE\xB9");
 
     /* the nine numbers and the quarters of A, read off the SPEC text */
     CHECK_EQ_U64(d.alpha, 6);
     CHECK_EQ_U64(d.beta, 4);
-    CHECK_EQ_U64(d.gamma, 9);
-    CHECK_EQ_U64(d.delta, 3);
-    CHECK_EQ_U64(d.epsilon, 5);
+    CHECK_EQ_U64(d.gamma, 4);
+    CHECK_EQ_U64(d.delta, 2);
+    CHECK_EQ_U64(d.epsilon, 7);
     CHECK_EQ_U64(d.eta, 34);
     CHECK_EQ_U64(d.iota, 29);
-    CHECK_EQ_U64(d.lambda, 21);
-    CHECK_EQ_U64(d.nu, 3);
+    CHECK_EQ_U64(d.lambda, 8);
+    CHECK_EQ_U64(d.nu, 8);
     CHECK_EQ_U64(d.quarter[0], FRC_VALLEY);
     CHECK_EQ_U64(d.quarter[1], FRC_VALLEY);
-    CHECK_EQ_U64(d.quarter[2], FRC_VALLEY);
-    CHECK_EQ_U64(d.quarter[3], FRC_END);
+    CHECK_EQ_U64(d.quarter[2], FRC_NODE);
+    CHECK_EQ_U64(d.quarter[3], FRC_NODE);
 
     /* the rows of the oracle's own S15.6 table */
     for (i = 0; i < ORACLE_NOTATION_S15_6_COUNT; i++) {
@@ -325,8 +325,8 @@ static void test_oracle_dates(void)
         CHECK_EQ_U64(got.epsilon, s->level[4].local + 1u);
         CHECK_EQ_U64(got.eta, 11u * s->level[5].local + s->level[6].local + 1u);
         CHECK_EQ_U64(got.iota, 4u * s->level[7].local + s->level[8].local);
-        CHECK_EQ_U64(got.lambda, 13u * s->level[9].local + s->level[10].local);
-        CHECK_EQ_U64(got.nu, 5u * s->level[11].local + s->level[12].local);
+        CHECK_EQ_U64(got.lambda, 5u * s->level[9].local + s->level[10].local);
+        CHECK_EQ_U64(got.nu, 13u * s->level[11].local + s->level[12].local);
         CHECK_EQ_U64(got.quarter[0], s->level[0].quarter);
         CHECK_EQ_U64(got.quarter[1], s->level[1].quarter);
         CHECK_EQ_U64(got.quarter[2], s->level[2].quarter);
@@ -549,24 +549,24 @@ static void test_date_edges(void)
     CHECK_EQ_I64(t, first);
 
     /* The closing instant reads as the microsecond before it (S2.2): the
-     * last Blink. 69 Saros are 17 Alphas and one Saros = 1β 3γ 1δ 1ε 19η 9ι,
-     * so the last Blink is the one before α#18 β#2 γ#4 δ#2 ε#2 20η 9ι. */
+     * last Blink. 69 Saros are 17 Alphas and one Saros = 1β 1γ 1δ 3ε 19η 9ι,
+     * so the last Blink is the one before α#18 β#2 γ#2 δ#2 ε#4 20η 9ι. */
     CHECK_EQ_I64(frc_date_at(CAT, last, &d), FRC_OK);
     CHECK_EQ_I64(frc_date_at(CAT, last - 1, &e), FRC_OK);
     CHECK(same_date(&d, &e));
-    e = date_of(18, 2, 4, 2, 2, 20, 8, 64, 24);
+    e = date_of(18, 2, 2, 2, 4, 20, 8, 24, 64);
     CHECK(same_numbers(&d, &e));
     CHECK_EQ_I64(frc_date_to_time(CAT, &d, &t), FRC_OK);
     CHECK(t < last && last - t <= 320000); /* a Blink is about 311 ms */
     /* the very next Blink would start at the closing instant: not a cycle */
-    e = date_of(18, 2, 4, 2, 2, 20, 9, 0, 0);
+    e = date_of(18, 2, 2, 2, 4, 20, 9, 0, 0);
     t = 12345;
     CHECK_EQ_I64(frc_date_to_time(CAT, &e, &t), FRC_ERR_RANGE);
     CHECK_EQ_I64(t, 12345);
     CHECK_EQ_U64(frc_cycle_count(CAT, 0), 18);
     e = date_of(19, 1, 1, 1, 1, 1, 0, 0, 0);
     CHECK_EQ_I64(frc_date_to_time(CAT, &e, &t), FRC_ERR_RANGE);
-    e = date_of(65535, 5, 13, 5, 5, 77, 35, 64, 24);
+    e = date_of(65535, 5, 5, 5, 13, 77, 35, 24, 64);
     CHECK_EQ_I64(frc_date_to_time(CAT, &e, &t), FRC_ERR_RANGE);
     /* the last Alpha starts at E[68] */
     e = date_of(18, 1, 1, 1, 1, 1, 0, 0, 0);
@@ -595,7 +595,7 @@ static void test_date_edges(void)
     /* every field, one step outside its range on both sides */
     {
         static const uint16_t LOW[FRC_UNIT_COUNT] = {1, 1, 1, 1, 1, 1, 0, 0, 0};
-        static const uint16_t HIGH[FRC_UNIT_COUNT] = {0, 5, 13, 5, 5, 77, 35, 64, 24}; /* alpha: no fixed top */
+        static const uint16_t HIGH[FRC_UNIT_COUNT] = {0, 5, 5, 5, 13, 77, 35, 24, 64}; /* alpha: no fixed top */
         for (unit = 0; unit < FRC_UNIT_COUNT; unit++) {
             frc_date_t bad;
             CHECK_EQ_I64(frc_date_at(CAT, T_A, &d), FRC_OK);
@@ -640,15 +640,15 @@ static void test_date_edges(void)
         CHECK_EQ_I64(frc_date_at(&tiny, 0, &d), FRC_OK);
         e = date_of(1, 1, 1, 1, 1, 1, 0, 0, 0);
         CHECK(same_date(&d, &e));
-        /* position 1 = a quarter Alpha = 1β 3γ 1δ 1ε 19η 9ι past the start,
+        /* position 1 = a quarter Alpha = 1β 1γ 1δ 3ε 19η 9ι past the start,
          * and the Alpha enters its second quarter */
         CHECK_EQ_I64(frc_date_at(&tiny, FRC_TIME_FROM_MS(1000000), &d), FRC_OK);
-        e = date_of(1, 2, 4, 2, 2, 20, 9, 0, 0);
+        e = date_of(1, 2, 2, 2, 4, 20, 9, 0, 0);
         CHECK(same_numbers(&d, &e));
         CHECK_EQ_U64(d.quarter[0], FRC_NODE);
         CHECK_EQ_I64(frc_date_to_time(&tiny, &d, &t), FRC_OK);
         CHECK_EQ_I64(t, FRC_TIME_FROM_MS(1000000));
-        e = date_of(1, 3, 7, 3, 3, 39, 18, 0, 0); /* position 2: the end */
+        e = date_of(1, 3, 3, 3, 7, 39, 18, 0, 0); /* position 2: the end */
         CHECK_EQ_I64(frc_date_to_time(&tiny, &e, &t), FRC_ERR_RANGE);
         e = date_of(2, 1, 1, 1, 1, 1, 0, 0, 0);
         CHECK_EQ_I64(frc_date_to_time(&tiny, &e, &t), FRC_ERR_RANGE);
@@ -687,15 +687,15 @@ static void test_format_date_edges(void)
 
     TEST_SECTION("frc_format_date: the longest and the unnamed");
     /* the longest ordinal names, every count at its top, all quarters "Valley" */
-    d = date_of(17, 5, 13, 5, 5, 77, 35, 64, 24);
+    d = date_of(17, 5, 5, 5, 13, 77, 35, 24, 64);
     memset(d.quarter, FRC_VALLEY, sizeof d.quarter);
     CHECK(frc_format_date(&d, FRC_DATE_FULL, FRC_UNIT_BLINK, text, sizeof text) < 160);
-    CHECK_STR(text, "Alpha Heptadecafracton Valley, Beta Pentafracton Valley, Gamma Tridecafracton Valley, "
-                    "Delta Pentafracton Valley, \xCE\xB5#5 77\xCE\xB7 35\xCE\xB9 64\xCE\xBB 24\xCE\xBD");
+    CHECK_STR(text, "Alpha Heptadecafracton Valley, Beta Pentafracton Valley, Gamma Pentafracton Valley, "
+                    "Delta Pentafracton Valley, \xCE\xB5#13 77\xCE\xB7 35\xCE\xB9 24\xCE\xBB 64\xCE\xBD");
     /* a longer series than Saros 141: past the twentieth name an ordinal is "#n" */
     d.alpha = 25;
     CHECK(frc_format_date(&d, FRC_DATE_FULL, FRC_UNIT_DELTA, text, sizeof text) > 0);
-    CHECK_STR(text, "Alpha #25 Valley, Beta Pentafracton Valley, Gamma Tridecafracton Valley, Delta Pentafracton Valley");
+    CHECK_STR(text, "Alpha #25 Valley, Beta Pentafracton Valley, Gamma Pentafracton Valley, Delta Pentafracton Valley");
     {
         frc_date_t parsed;
         frc_date_t want = truncated(&d, FRC_UNIT_DELTA);
@@ -706,7 +706,7 @@ static void test_format_date_edges(void)
     }
     d.alpha = 65535;
     CHECK(frc_format_date(&d, FRC_DATE_LETTERS, FRC_UNIT_DELTA, text, sizeof text) > 0);
-    CHECK_STR(text, "\xCE\xB1#65535 \xCE\xB2#5 \xCE\xB3#13 \xCE\xB4#5");
+    CHECK_STR(text, "\xCE\xB1#65535 \xCE\xB2#5 \xCE\xB3#5 \xCE\xB4#5");
 
     /* the words are the ones the rest of the library uses */
     {
@@ -740,32 +740,32 @@ static void test_format_date_edges(void)
 static void test_parse_accepts(void)
 {
     /* vector A down to the Preon, and a context that is another moment */
-    frc_date_t a = date_of(6, 4, 9, 3, 5, 34, 29, 0, 0);
+    frc_date_t a = date_of(6, 4, 4, 2, 7, 34, 29, 0, 0);
     frc_date_t context = date_of(7, 2, 1, 5, 2, 1, 23, 1, 21);
     frc_date_t want;
 
     TEST_SECTION("frc_parse_date: accepted spellings");
     /* the shorthand of fractonica.h */
-    expect_parse("a#6 b#4 g#9 d#3 e#5 34h 29i", NULL, &a, FRC_UNIT_PREON);
-    expect_parse("A#6 B#4 G#9 D#3 E#5 34H 29I", NULL, &a, FRC_UNIT_PREON);
+    expect_parse("a#6 b#4 g#4 d#2 e#7 34h 29i", NULL, &a, FRC_UNIT_PREON);
+    expect_parse("A#6 B#4 G#4 D#2 E#7 34H 29I", NULL, &a, FRC_UNIT_PREON);
     /* letters, words, and a mix of the two */
-    expect_parse("\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#9 \xCE\xB4#3 \xCE\xB5#5 34\xCE\xB7 29\xCE\xB9", NULL, &a, FRC_UNIT_PREON);
-    expect_parse("Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Nonafracton Valley, "
-                 "Delta Trifracton End, \xCE\xB5#5 34\xCE\xB7 29\xCE\xB9", NULL, &a, FRC_UNIT_PREON);
-    expect_parse("alpha hexafracton beta tetrafracton gamma nonafracton delta trifracton e#5 34h 29i", NULL, &a,
+    expect_parse("\xCE\xB1#6 \xCE\xB2#4 \xCE\xB3#4 \xCE\xB4#2 \xCE\xB5#7 34\xCE\xB7 29\xCE\xB9", NULL, &a, FRC_UNIT_PREON);
+    expect_parse("Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Tetrafracton Node, "
+                 "Delta Difracton Node, \xCE\xB5#7 34\xCE\xB7 29\xCE\xB9", NULL, &a, FRC_UNIT_PREON);
+    expect_parse("alpha hexafracton beta tetrafracton gamma tetrafracton delta difracton e#7 34h 29i", NULL, &a,
                  FRC_UNIT_PREON);
-    expect_parse("ALPHA HEXAFRACTON VALLEY BETA TETRAFRACTON GAMMA NONAFRACTON DELTA TRIFRACTON END E#5 34H 29I",
+    expect_parse("ALPHA HEXAFRACTON VALLEY BETA TETRAFRACTON GAMMA TETRAFRACTON DELTA DIFRACTON NODE E#7 34H 29I",
                  NULL, &a, FRC_UNIT_PREON);
-    expect_parse("Alpha #6, Beta #4, Gamma #9, Delta #3, \xCE\xB5#5 34\xCE\xB7 29\xCE\xB9", NULL, &a, FRC_UNIT_PREON);
-    expect_parse("Alpha#6 Peak Beta#4 Node Gamma#9 Valley Delta#3 End e#5 34h 29i", NULL, &a, FRC_UNIT_PREON);
-    expect_parse("\xCE\xB1#6 Valley \xCE\xB2#4 \xCE\xB3#9 \xCE\xB4#3 End \xCE\xB5#5 34\xCE\xB7 29\xCE\xB9", NULL, &a,
+    expect_parse("Alpha #6, Beta #4, Gamma #4, Delta #2, \xCE\xB5#7 34\xCE\xB7 29\xCE\xB9", NULL, &a, FRC_UNIT_PREON);
+    expect_parse("Alpha#6 Peak Beta#4 Node Gamma#4 Valley Delta#2 End e#7 34h 29i", NULL, &a, FRC_UNIT_PREON);
+    expect_parse("\xCE\xB1#6 Valley \xCE\xB2#4 \xCE\xB3#4 \xCE\xB4#2 End \xCE\xB5#7 34\xCE\xB7 29\xCE\xB9", NULL, &a,
                  FRC_UNIT_PREON);
-    expect_parse("a#6,b#4,g#9,d#3,e#5,34h,29i", NULL, &a, FRC_UNIT_PREON);
-    expect_parse("a#6b#4g#9d#3e#5 34h29i", NULL, &a, FRC_UNIT_PREON);
+    expect_parse("a#6,b#4,g#4,d#2,e#7,34h,29i", NULL, &a, FRC_UNIT_PREON);
+    expect_parse("a#6b#4g#4d#2e#7 34h29i", NULL, &a, FRC_UNIT_PREON);
     /* capital Greek letters */
-    expect_parse("\xCE\x91#6 \xCE\x92#4 \xCE\x93#9 \xCE\x94#3 \xCE\x95#5 34\xCE\x97 29\xCE\x99", NULL, &a, FRC_UNIT_PREON);
+    expect_parse("\xCE\x91#6 \xCE\x92#4 \xCE\x93#4 \xCE\x94#2 \xCE\x95#7 34\xCE\x97 29\xCE\x99", NULL, &a, FRC_UNIT_PREON);
     /* any run of spaces: ASCII, tab, newline, U+00A0, U+202F, U+2009 */
-    expect_parse("  \xCE\xB1 # 6\t\xCE\xB2#4\n\xCE\xB3#9\xC2\xA0\xCE\xB4#3\xE2\x80\xAF\xCE\xB5#5\xE2\x80\x89" "34 \xCE\xB7  29 \xCE\xB9  ",
+    expect_parse("  \xCE\xB1 # 6\t\xCE\xB2#4\n\xCE\xB3#4\xC2\xA0\xCE\xB4#2\xE2\x80\xAF\xCE\xB5#7\xE2\x80\x89" "34 \xCE\xB7  29 \xCE\xB9  ",
                  NULL, &a, FRC_UNIT_PREON);
 
     TEST_SECTION("frc_parse_date: the fine end is the start");
@@ -775,13 +775,13 @@ static void test_parse_accepts(void)
     expect_parse("Alpha Hexafracton Valley", NULL, &want, FRC_UNIT_ALPHA);
     want = date_of(6, 4, 1, 1, 1, 1, 0, 0, 0);
     expect_parse("a#6 b#4", NULL, &want, FRC_UNIT_BETA);
-    want = date_of(6, 4, 9, 3, 5, 1, 0, 0, 0);
-    expect_parse("a#6 b#4 g#9 d#3 e#5", NULL, &want, FRC_UNIT_NUCLIDE);
-    want = date_of(6, 4, 9, 3, 5, 34, 29, 21, 3);
-    expect_parse("a#6 b#4 g#9 d#3 e#5 34h 29i 21l 3n", NULL, &want, FRC_UNIT_BLINK);
+    want = date_of(6, 4, 4, 2, 7, 1, 0, 0, 0);
+    expect_parse("a#6 b#4 g#4 d#2 e#7", NULL, &want, FRC_UNIT_NUCLIDE);
+    want = date_of(6, 4, 4, 2, 7, 34, 29, 8, 8);
+    expect_parse("a#6 b#4 g#4 d#2 e#7 34h 29i 8l 8n", NULL, &want, FRC_UNIT_BLINK);
     /* the extremes of every field */
-    want = date_of(65535, 5, 13, 5, 5, 77, 35, 64, 24);
-    expect_parse("a#65535 b#5 g#13 d#5 e#5 77h 35i 64l 24n", NULL, &want, FRC_UNIT_BLINK);
+    want = date_of(65535, 5, 5, 5, 13, 77, 35, 24, 64);
+    expect_parse("a#65535 b#5 g#5 d#5 e#13 77h 35i 24l 64n", NULL, &want, FRC_UNIT_BLINK);
     want = date_of(1, 1, 1, 1, 1, 1, 0, 0, 0);
     expect_parse("a#1 b#1 g#1 d#1 e#1 1h 0i 0l 0n", NULL, &want, FRC_UNIT_BLINK);
     expect_parse("a#0001 b#01 g#1 d#1 e#1 01h 00i 0l 000n", NULL, &want, FRC_UNIT_BLINK);
@@ -815,8 +815,10 @@ static void test_parse_accepts(void)
     expect_parse("29i", &context, &want, FRC_UNIT_PREON);
     want = date_of(7, 2, 1, 5, 2, 1, 23, 1, 7);
     expect_parse("7\xCE\xBD", &context, &want, FRC_UNIT_BLINK);
-    want = date_of(7, 2, 12, 1, 1, 1, 0, 0, 0);
-    expect_parse("Gamma Dodecafracton", &context, &want, FRC_UNIT_GAMMA);
+    want = date_of(7, 2, 4, 1, 1, 1, 0, 0, 0);
+    expect_parse("Gamma Tetrafracton", &context, &want, FRC_UNIT_GAMMA);
+    want = date_of(7, 2, 1, 5, 12, 1, 0, 0, 0);
+    expect_parse("e#12", &context, &want, FRC_UNIT_NUCLIDE); /* a Delta holds 13 Nuclides */
     /* the context's quarters do not leak into the result */
     memset(context.quarter, 3, sizeof context.quarter);
     want = date_of(7, 2, 1, 5, 2, 9, 0, 0, 0);
@@ -847,7 +849,7 @@ static void test_parse_accepts(void)
     expect_parse("H.4 d#3 e#2 5h 5i", &context, &want, FRC_UNIT_PREON);
     expect_parse("h . d#3 e#2 5h 5i", &context, &want, FRC_UNIT_PREON);
     /* a Pentad before a full date */
-    expect_parse("P3 a#6 b#4 g#9 d#3 e#5 34h 29i", NULL, &a, FRC_UNIT_PREON);
+    expect_parse("P3 a#6 b#4 g#4 d#2 e#7 34h 29i", NULL, &a, FRC_UNIT_PREON);
     /* A number after the dot that carries a unit letter is the date's first
      * count, not the Helion's place in the Pentad. */
     want = date_of(7, 2, 1, 5, 2, 3, 29, 0, 0);
@@ -903,10 +905,10 @@ static void test_parse_rejects(void)
     };
     static const char *const OUT_OF_RANGE[] = {
         "a#0", "a#0 b#1", "a#65536", "a#99999999999999999999999999",
-        "b#0", "b#6", "g#0", "g#14", "d#0", "d#6", "e#0", "e#6",
-        "0h", "78h", "36i", "65l", "25n", "999999999999999999999999999999h", "4294967296h", "4294967330h",
-        "Beta Hexafracton", "Delta Hexafracton", "Gamma Tetradecafracton", "Alpha #0", "Delta #0",
-        "a#6 b#4 g#9 d#3 e#5 34h 29i 21l 25n", "a#6 b#4 g#9 d#3 e#5 0h", "d#3 e#5 78h 29i", "P2 d#9 e#5",
+        "b#0", "b#6", "g#0", "g#6", "d#0", "d#6", "e#0", "e#14",
+        "0h", "78h", "36i", "25l", "65n", "999999999999999999999999999999h", "4294967296h", "4294967330h",
+        "Beta Hexafracton", "Delta Hexafracton", "Gamma Hexafracton", "Alpha #0", "Delta #0",
+        "a#6 b#4 g#4 d#2 e#7 34h 29i 8l 65n", "a#6 b#4 g#4 d#2 e#7 0h", "d#3 e#5 78h 29i", "P2 d#9 e#5",
     };
 
     TEST_SECTION("frc_parse_date: not a date");
@@ -936,11 +938,11 @@ static void test_parse_rejects(void)
     bad_context.alpha = 0;
     expect_reject("d#3", &bad_context, FRC_ERR_ARG);
     bad_context = context;
-    bad_context.epsilon = 6;
+    bad_context.epsilon = 14;
     expect_reject("34h", &bad_context, FRC_ERR_ARG);
     /* ... but the fields the text replaces are not looked at */
     bad_context = context;
-    bad_context.epsilon = 6;
+    bad_context.epsilon = 14;
     bad_context.nu = 200;
     CHECK_EQ_I64(frc_parse_date("e#1 2h", &bad_context, &out, NULL), FRC_OK);
     CHECK_EQ_I64(frc_parse_date("a#6", &bad_context, &out, NULL), FRC_OK);
@@ -1027,9 +1029,9 @@ static void test_parse_fuzz(void)
         CHECK(status == FRC_OK || status == FRC_ERR_PARSE || status == FRC_ERR_ARG);
         if (status == FRC_OK) {
             accepted++;
-            CHECK(out.alpha >= 1 && out.beta >= 1 && out.beta <= 5 && out.gamma >= 1 && out.gamma <= 13 &&
-                  out.delta >= 1 && out.delta <= 5 && out.epsilon >= 1 && out.epsilon <= 5 && out.eta >= 1 &&
-                  out.eta <= 77 && out.iota <= 35 && out.lambda <= 64 && out.nu <= 24);
+            CHECK(out.alpha >= 1 && out.beta >= 1 && out.beta <= 5 && out.gamma >= 1 && out.gamma <= 5 &&
+                  out.delta >= 1 && out.delta <= 5 && out.epsilon >= 1 && out.epsilon <= 13 && out.eta >= 1 &&
+                  out.eta <= 77 && out.iota <= 35 && out.lambda <= 24 && out.nu <= 64);
             CHECK_NOTE("text \"%s\"", text);
             CHECK(out.quarter[0] == 0 && out.quarter[1] == 0 && out.quarter[2] == 0 && out.quarter[3] == 0);
             CHECK((int)finest >= 0 && finest < FRC_UNIT_COUNT);
@@ -1148,11 +1150,13 @@ static void test_cycle_names(void)
     CHECK_STR(text, "\xCE\xB1#25");
     CHECK(frc_format_cycle_name(0, UINT64_MAX - 1, 1, text, sizeof text) > 0);
     CHECK_STR(text, "\xCE\xB1#18446744073709551615");
-    /* the others inside their parent: 5 Betas, 13 Gammas, 5 Deltas */
+    /* the others inside their parent: 5 Betas, 5 Gammas, 5 Deltas, 13 Nuclides */
     CHECK(frc_format_cycle_name(1, 5 * 7 + 4, 0, text, sizeof text) > 0);
     CHECK_STR(text, "Beta Pentafracton");
-    CHECK(frc_format_cycle_name(2, 13 * 9 + 12, 0, text, sizeof text) > 0);
-    CHECK_STR(text, "Gamma Tridecafracton");
+    CHECK(frc_format_cycle_name(2, 5 * 9 + 4, 0, text, sizeof text) > 0);
+    CHECK_STR(text, "Gamma Pentafracton");
+    CHECK(frc_format_cycle_name(4, 13 * 9 + 12, 1, text, sizeof text) > 0);
+    CHECK_STR(text, "\xCE\xB5#13");
     CHECK(frc_format_cycle_name(3, 5 * 1000 + 0, 0, text, sizeof text) > 0);
     CHECK_STR(text, "Delta Monofracton");
 
@@ -1246,7 +1250,7 @@ static void test_cycle_names(void)
     /* the ordinal of Alpha 2^64 - 1 would be 2^64 */
     CHECK_EQ_I64(frc_format_cycle_name(0, UINT64_MAX, 0, text, sizeof text), FRC_ERR_OVERFLOW);
     CHECK_EQ_I64(frc_format_cycle_name(0, UINT64_MAX, 1, text, sizeof text), FRC_ERR_OVERFLOW);
-    CHECK_EVERY_SIZE(CALL_NAME_LONG, "\xCE\xB5#3 14\xCE\xB7 32\xCE\xB9 26\xCE\xBB 15.66\xCE\xBD");
+    CHECK_EVERY_SIZE(CALL_NAME_LONG, "\xCE\xB5#11 14\xCE\xB7 32\xCE\xB9 10\xCE\xBB 15.66\xCE\xBD");
     CHECK_EVERY_SIZE(CALL_NAME_SHORT, "15.66\xCE\xBD");
     CHECK_EVERY_SIZE(CALL_NAME_MAJOR, "Delta Trifracton");
 }
@@ -1406,13 +1410,13 @@ static void test_date_terms(void)
     CHECK(frc_format_date_term(&date, FRC_UNIT_ALPHA, term, sizeof term) > 0);
     CHECK_STR(term, "\xCE\xB1#6");
     CHECK(frc_format_date_term(&date, FRC_UNIT_NUCLIDE, term, sizeof term) > 0);
-    CHECK_STR(term, "\xCE\xB5#5");
+    CHECK_STR(term, "\xCE\xB5#7");
     CHECK(frc_format_date_term(&date, FRC_UNIT_HELION, term, sizeof term) > 0);
     CHECK_STR(term, "34\xCE\xB7");
     CHECK(frc_format_date_term(&date, FRC_UNIT_PREON, term, sizeof term) > 0);
     CHECK_STR(term, "29\xCE\xB9");
     CHECK(frc_format_date_term(&date, FRC_UNIT_BLINK, term, sizeof term) > 0);
-    CHECK_STR(term, "3\xCE\xBD");
+    CHECK_STR(term, "8\xCE\xBD");
     /* the longest: an Alpha of five digits */
     date.alpha = 65535;
     CHECK_EQ_I64(frc_format_date_term(&date, FRC_UNIT_ALPHA, term, sizeof term), 8);

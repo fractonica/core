@@ -6,7 +6,7 @@ The guide for a coding agent (or engineer) picking this repository up. Read
 you where things are and what you must not break.
 
 - **What it is:** the shared, dependency-free C99 core of the Fractonica clock
-  (library 0.2.0, implements `docs/SPEC.md` 2.2.0). Consumed by iOS/macOS
+  (library 0.2.0 with unreleased additions, implements `docs/SPEC.md` 3.0.0). Consumed by iOS/macOS
   (SwiftPM), web (WebAssembly) and ESP32 firmware.
 - **Sources of truth, in order:** `docs/SPEC.md` (behaviour) → `include/fractonica.h`
   (API contract) → `tests/` (both, made executable). Code that disagrees with
@@ -34,7 +34,7 @@ you where things are and what you must not break.
 | **text** | UTF-8 into a caller buffer, always NUL-terminated; on `FRC_ERR_BUFFER` the buffer holds a clean prefix (never half a code point). |
 | **tables** | `static const … NAME[…] FRC_PROGMEM`, read **only** through `FRC_PGM_*` (`make check-progmem` holds it). Strings are packed lists (`"Peak\0Node\0…"`). |
 | **no libc** | `src/` includes `<stdint.h>`, `<stddef.h>` and project headers only. No `memcpy`/`memset`/`strlen`, not even compiler-generated ones. |
-| **structs by address** | Inside the core a struct of 16 bytes or more (`frc_i_u128_t`, `frc_interval_t`, `frc_speed_t`, `frc_arc_t` …) is never passed or returned by value and never assigned whole: pass a pointer, copy the fields. |
+| **structs by address** | Inside the core a struct of 16 bytes or more (`frc_i_u128_t`, `frc_interval_t`, `frc_speed_t`, `frc_arc_t` …) is never passed or returned by value and never assigned whole: pass a pointer, copy the fields. A struct of any size is never returned by value or assigned whole (xtensa gcc `-O0` copies even an 8-byte one with `memcpy`). |
 | **no state** | No heap, no recursion, no mutable static or global data, small stack frames. Every function is re-entrant. `.data` + `.bss` = 0 bytes. |
 | **names** | Public `frc_*` / `FRC_*`; shared internal `frc_i_*` / `FRC_I_*` (declared in `src/frc_internal.h` or `src/frc_big.h`); everything else `static`. |
 
@@ -62,7 +62,7 @@ happened here; the checks in section 7 catch them:
 | a loop that scans for a NUL | `strlen` | keep the scan doing real work per byte |
 | a `switch` mapping small values to constants | a lookup table in RAM (AVR) | a `FRC_PROGMEM` table |
 | a 16-byte struct passed **by value** (`f(frc_i_u128_t x)`), also a public `frc_interval_t` forwarded by value | the caller copies it with `memcpy` (riscv32 gcc `-Os`, ARMv6-M at every level) | `f(const frc_i_u128_t *x)`; results through an out-pointer |
-| a 16-byte struct returned by value from an internal function, or `a = b` on one | `memcpy` (xtensa gcc `-O0`) | an out-parameter; copy the fields |
+| a struct returned by value from an internal function, or `a = b` on one, of any size (the 8-byte digit of `frc_wave.c` too) | `memcpy` (xtensa gcc `-O0`) | an out-parameter; copy the fields |
 | `a > UINT64_MAX / b` | 128-bit multiply = `__multi3` (wasm32) | `frc_i_mul64_fits(a, b, &product)` |
 | `value < 0` on an enum argument | `-Wtype-limits` error on arm-none-eabi | `FRC_I_BELOW(value, count)` |
 | a division whose divisor is not provably non-zero | a trap = `abort()` (avr-gcc -O2) | check the divisor first |
@@ -129,6 +129,20 @@ All functions take `const frc_catalogue_t *cat` where a catalogue is needed;
 | draw without curves | `frc_glyph_segments` (+ the dot yourself) |
 | glyph bounding box | `frc_glyph_bounds` |
 
+### Wave digits (SPEC §17)
+
+Every function takes the extreme M (1..`FRC_WAVE_MAX_EXTREME`): `frc_glyph_extreme(d)` for the glyphs of §4, (5^d − 1)/2 for a client's balanced base-5 glyph.
+
+| I need | Call |
+|---|---|
+| the phase (state index) of a digit / the digit at a phase / the phase the shorter way round | `frc_wave_phase` / `frc_wave_at_phase` / `frc_wave_signed_phase` |
+| a raw amplitude brought back onto the wave, R(y, σ) | `frc_wave_reflect` |
+| W1 ⊕ W2, ⊖W, W1 ⊖ W2 (phase sum, negation, difference) with the rule and the raw sum | `frc_wave_add`, `frc_wave_negate`, `frc_wave_subtract` → `frc_wave_sum_t` |
+| W1 ⊞ W2 (displacements add; not a phase operation), one digit or with the carry | `frc_wave_interfere` → `frc_wave_interference_t` |
+| W1 ⊗ W2 (phase × signed phase) | `frc_wave_scale` → `frc_wave_scale_t` |
+| the beat and the carrier, and the digits they give back | `frc_wave_pair` → `frc_wave_pair_t` |
+| "9̇", "−9̇" / read "9^", "-9.", "9̇" back | `frc_format_wave` / `frc_parse_wave` |
+
 ### Solar sync and Pentads (SPEC §7)
 
 | I need | Call |
@@ -152,12 +166,13 @@ All functions take `const frc_catalogue_t *cat` where a catalogue is needed;
 | one term of the stamp: "ε#5", "34η" | `frc_format_date_term` |
 | read a date back (also ASCII shorthand) | `frc_parse_date` |
 | "Trifracton" | `frc_format_ordinal` |
+| the name of a Helion by its number in the Nuclide: "Jesse" (34), "Joseph II" (70) | `frc_format_helion_name` (`FRC_HELION_NAME_SIZE`, 14) |
 | the name of a cycle | `frc_format_cycle_name` |
 | the span between two instants (whole units between two returned boundaries) | `frc_span_between` |
 | the nominal length of a level's cycle (exact to level 12, then cut to 2⁻³² Blink; zero from level 24) | `frc_span_of_level` |
 | the exact ratio of a level below the Blink | `frc_level_per_blink` (to level 35), `frc_format_prefix` |
 | a span as unit counts / as text | `frc_span_parts` / `frc_format_span` ("<0.001ν" for any non-zero span below 1/1000 Blink, "0ν" only for zero) |
-| a span with its sign always said: "+6ι 43λ", "−20ι 21λ" | `frc_format_span_signed` |
+| a span with its sign always said: "+6ι 16λ", "−20ι 21λ" | `frc_format_span_signed` |
 | a span in whole units of one unit, cut: "−6 236λ" | `frc_format_span_in_unit` |
 | when a countdown's text changes (sleep until it) | `frc_span_next_change` (`FRC_TIME_NONE` from the boundary on) |
 | when the text of an elapsed span, or of a signed span past its zero, changes | `frc_span_next_change_since(cat, origin, now, max_parts)` (a signed display: `frc_span_next_change` before the boundary, this from it on) |
@@ -176,12 +191,12 @@ these texts itself: all naming and number formatting is here.
 | what a level is: "major", "unit", "between", "sub-Blink" (ruling 4) | `frc_format_level_kind` |
 | a cycle among its siblings: "8 of 9" | `frc_format_cycle_place` |
 | what a level is made of: "9 θ"; how many in its parent: "11 in ζ"; a unit in the next unit: "77 in ε" | `frc_format_level_children`, `frc_format_level_in_parent`, `frc_format_unit_in_parent` |
-| P with its factors: "125 125 = 5 · 13 · 5 · 5 · 7 · 11" (every level, in full; a buffer of `FRC_PREFIX_FACTORS_SIZE`, 429 bytes, holds level 62) | `frc_format_prefix_factors` |
+| P with its factors: "125 125 = 5 · 5 · 5 · 13 · 7 · 11" (every level, in full; a buffer of `FRC_PREFIX_FACTORS_SIZE`, 429 bytes, holds level 62) | `frc_format_prefix_factors` |
 | the word "light" alone | `frc_format_light_word` |
 | how many of a unit one cycle of a level holds: "58 500ν", "36ι", "11η" | `frc_format_level_in_unit` (level ≤ 12, unit not coarser than the level) |
 | the period of a level down to the Blink, as a span: "11η", "4ι" | `frc_span_of_level` + `frc_format_span` |
 | the rate of ANY level 0..62 in cycles per Blink: "1 per 58 500 Blinks", "2 772 pB", "1.420 × 10¹⁴ pB" | `frc_format_level_rate` (`digits` 0 = every digit; `frc_level_per_blink` stops at level 35) |
-| a length said without metres, as the span light needs to cover it: "1η light", "24ι 1λ light", "5.15ο light" | `frc_format_light_span` (the speed from `frc_medium_speed` or the caller's own) |
+| a length said without metres, as the span light needs to cover it: "1η light", "24ι 26ν light", "5.15ο light" | `frc_format_light_span` (the speed from `frc_medium_speed` or the caller's own) |
 
 ### Spectral ladder (SPEC §16)
 
@@ -223,8 +238,9 @@ src/frc_hierarchy.c      SPEC §3.1, §3.4, §15.1: factors, prefixes (64-bit an
 src/frc_cycle.c          SPEC §3.2, §6: frc_i_extent, THE cycle fraction, boundary instants, cycles, thresholds
 src/frc_glyph.c          SPEC §4, §9.1: glyph states, trits, path and segments, bounds
 src/frc_odometer.c       SPEC §5: odometer at an instant / of a phase; frc_i_odometer_* helpers
+src/frc_wave.c           SPEC §17: wave digits, their phases and arithmetic, their written form
 src/frc_sync.c           SPEC §7: solar sync, its odometer, Pentads (clock side)
-src/frc_notation.c       SPEC §15.1–15.3, §7.5 wording: dates, parser, ordinals, cycle names, Pentad names
+src/frc_notation.c       SPEC §15.1–15.3, §15.7, §7.5 wording: dates, parser, ordinals, cycle names, Helion names, Pentad names
 src/frc_span.c           SPEC §15.4–15.5: spans, parts, signed spans, a span in one unit, when a span's text changes (countdown and since), rates, per-Blink
 src/frc_pure.c           the pure wordings: counts (signed too), a level in a unit, rates of all 63 rungs in pB, light spans and their word, level kinds, places, children, parents, P with its factors
 src/frc_ladder.c         SPEC §16: intervals, periods, frequencies, lengths, media, bands, devices, quantity text, doubles
@@ -266,6 +282,7 @@ Which source calls which (from the objects' symbol tables; there are no cycles):
 | `frc_cycle` | `frc_catalogue`, `frc_hierarchy`, `frc_math`, `frc_text` |
 | `frc_glyph` | `frc_cycle` |
 | `frc_odometer` | `frc_cycle`, `frc_glyph`, `frc_math` |
+| `frc_wave` | `frc_text` |
 | `frc_sync` | `frc_catalogue`, `frc_cycle`, `frc_math`, `frc_odometer` |
 | `frc_notation` | `frc_cycle`, `frc_hierarchy`, `frc_text` |
 | `frc_span` | `frc_cycle`, `frc_hierarchy`, `frc_math`, `frc_text` |
@@ -407,18 +424,19 @@ Built in, as a second `FRC_SAROS_nnn`:
 
 | Program | Holds the core against |
 |---|---|
-| `test_spec` | SPEC.md typed in by hand, public API only: §12 vectors A, B, C, anchor; §15.6; §16.5; the tables of §3.3, §4.1, §7.5, §9.1, §15, §16; the header's QUICK START |
+| `test_spec` | SPEC.md typed in by hand, public API only: §12 vectors A, B, C, anchor; §15.6; §15.7 (the 77 Helion names); §16.5; the tables of §3.3, §4.1, §7.5, §9.1, §15, §16, §17 (the wave-digit examples, read through `frc_parse_wave` and written back through `frc_format_wave`); the header's QUICK START |
 | `test_header` | every documented edge of `fractonica.h`: invalid arguments, the closing instant, the cases the comments single out |
 | `test_foundation` | `frc_math`, `frc_catalogue`, `frc_hierarchy`, `frc_cycle`, `frc_text` against `oracle_foundation.h`, SPEC, `__int128`, and identities |
 | `test_glyph` | glyph states, paths, odometers against `oracle_clock.h`, `oracle_foundation.h`, `oracle_geometry.h` |
 | `test_sync` | sync, sync odometer, Pentads against `oracle_clock.h`; every whole sync of Saros 141; hand-built series for the rare edges (closing exactly on a sync, a Pentad that would start at the closing instant, results that do not fit 64 bits) |
-| `test_notation` | dates, parser (incl. fuzz), ordinals, cycle names, Pentad names against `oracle_notation.h` |
+| `test_notation` | dates, parser (incl. fuzz), ordinals, cycle names, Pentad names against `oracle_notation.h` (the Helion names have no oracle: `test_spec` holds them against SPEC §15.7) |
 | `test_span` | spans, parts, rates, per-Blink against `oracle_notation.h` (and the decades of three significant digits by hand); the time grain (a cycle's start → end is its length, at every level ≤ 12, on three catalogues); exact rounding on a table where every tie is an instant; both next-change functions against the formatter at every microsecond of several windows, in chains and from far away, and their computed guess within 3 µs of the answer (`frc_i_span_change_guess`) |
 | `test_pure` | the pure wordings against `oracle_pure.h` (and the words, signed counts, places, children, parents and prefix factors of every level against rules restated with libc) (every count around a digit group, every (level, unit) pair, every level × five precisions, every level × medium with and without the word, 624 speeds on the ties, the quarter Blinks and the carries), a whole number of quarter Blinks at every level against `frc_format_span` of exactly that span, against `frc_format_per_blink` / `frc_format_span` / `frc_format_prefix`, the rounding of a 54-digit number held directly, every buffer size |
 | `test_ladder` | `frc_big`, the ladder against `oracle_ladder.h`, the §16.1 table byte for byte, doubles against libc |
 | `test_civil` | civil time against `oracle_civil.h` and 5.6 million consecutive days |
 | `test_earth` | `frc_civil_validate` on every day of years -400..2400, `frc_format_civil_text` and `frc_format_duration` against rules restated with libc (200,000 random instants, 300,000 durations), `frc_parse_civil` by round trips, every grammar edge (accepted and refused) one by one, a fuzz run on exact-length heap copies with a round-trip oracle, every buffer size |
 | `test_arc` | `frc_sin` / `frc_cos` against libm, arcs against `oracle_geometry.h` |
+| `test_wave` | SPEC §17 against the phase arithmetic it names, restated on phases alone: every pair of digits for every M from 1 to 40 (sum, negation, difference, scaling, beat and carrier and what they give back; interference against §17.4 restated on amplitudes), pseudo-random pairs at large M up to `FRC_WAVE_MAX_EXTREME`, R keeping its phase, the written form by round trips (UTF-8 and ASCII) and at every buffer size, the reader's forms and refusals |
 | `test_properties` | the promises at 20,000 random instants and every eclipse, on two catalogues: next instants are the first microsecond of the new state, tilings, round trips, monotony |
 
 | Target | Proves | Needs |
@@ -554,7 +572,7 @@ repository; this core holds the same items in the tests listed above.
 
 ## 11. Versioning and the files that carry it
 
-Library version 0.2.0, SPEC version 2.2.0. A version bump touches:
+Library version 0.2.0 (unreleased additions on main), SPEC version 3.0.0. A version bump touches:
 `FRC_VERSION*` and `FRC_SPEC_VERSION` in `include/fractonica.h` (`test_spec`
 checks both), `project(… VERSION …)` in `CMakeLists.txt`,
 `library.json`, `idf_component.yml` (CI checks that these agree), this file,

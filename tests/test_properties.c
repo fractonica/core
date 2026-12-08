@@ -415,9 +415,9 @@ static void check_date_round_trip(frc_time_t t)
 
     CHECK(frc_date_at(cat, t, &date) == FRC_OK);
     CHECK(date.alpha >= 1 && date.alpha <= frc_cycle_count(cat, 0));
-    CHECK(date.beta >= 1 && date.beta <= 5 && date.gamma >= 1 && date.gamma <= 13);
-    CHECK(date.delta >= 1 && date.delta <= 5 && date.epsilon >= 1 && date.epsilon <= 5);
-    CHECK(date.eta >= 1 && date.eta <= 77 && date.iota <= 35 && date.lambda <= 64 && date.nu <= 24);
+    CHECK(date.beta >= 1 && date.beta <= 5 && date.gamma >= 1 && date.gamma <= 5);
+    CHECK(date.delta >= 1 && date.delta <= 5 && date.epsilon >= 1 && date.epsilon <= 13);
+    CHECK(date.eta >= 1 && date.eta <= 77 && date.iota <= 35 && date.lambda <= 24 && date.nu <= 64);
     NOTE_AT(t, 12);
 
     /* the date names a Blink: its first microsecond, which is the start of

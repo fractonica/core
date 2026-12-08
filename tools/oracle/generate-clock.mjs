@@ -49,7 +49,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { importReference, SEQUENCE as SPEC_SEQUENCE } from './reference.mjs';
 
 // ---------------------------------------------------------------------------------------------------------
 // Locations and the reference
@@ -62,15 +63,15 @@ const REFERENCE = process.env.FRACTONICA_REFERENCE
 const OUT_DIR = path.join(CORE, 'tests', 'vectors');
 const CHECK_ONLY = process.argv.includes('--check');
 
-const refFile = (rel) => pathToFileURL(path.join(REFERENCE, rel)).href;
 if (!fs.existsSync(path.join(REFERENCE, 'fractonica.js'))) {
   console.error(`generate-clock: no fractonica.js in ${REFERENCE} (set FRACTONICA_REFERENCE)`);
   process.exit(2);
 }
-await import(refFile('fractonica.js')); // defines globalThis.Fractonica
+// the reference with the factor sequence of SPEC 3.0.0 (reference.mjs says what that changes, in memory only)
+await importReference(path.join(REFERENCE, 'fractonica.js')); // defines globalThis.Fractonica
 const F = globalThis.Fractonica;
-const { createModel } = await import(refFile('src/core/model.js'));
-const { createPure, QUARTER_WORDS } = await import(refFile('src/core/pure.js'));
+const { createModel } = await importReference(path.join(REFERENCE, 'src/core/model.js'));
+const { createPure, QUARTER_WORDS } = await importReference(path.join(REFERENCE, 'src/core/pure.js'));
 
 const model = createModel(); // Saros 141 on the Unix clock, sync anchor 20
 const pure = createPure(model);
@@ -116,7 +117,7 @@ const SYNC_CYCLES = 19n;
 const SYNC_DAYS = 4n;
 const US_PER_DAY = 86_400_000_000n;
 const SEQUENCE = [...F.defaults.sequence];
-assert.deepEqual(SEQUENCE, [5, 13, 5, 5, 7, 11, 9, 4]);
+assert.deepEqual(SEQUENCE, [...SPEC_SEQUENCE]); // [5, 5, 5, 13, 7, 11, 9, 4], SPEC S3.1
 assert.equal(model.series, SERIES);
 assert.equal(model.anchor, ANCHOR);
 
@@ -135,6 +136,8 @@ const MODEL_MAX_LEVEL = 13; // the reference model reads levels 0..13
 const CLOCK_MAX_LEVEL = 21; // FRC_CLOCK_MAX_LEVEL
 const prefix = (level) => clock.prefix(level);
 const P12 = prefix(12);
+/** S[level mod 8]: the cycles of level + 1 in one cycle of level (frc_factor). */
+const factor = (level) => SEQUENCE[level % SEQUENCE.length];
 const siblingsOf = (level) => (level === 0 ? clock.count(0) : BigInt(SEQUENCE[(level - 1) % SEQUENCE.length]));
 const extreme = (strokes) => (3n ** BigInt(strokes) - 1n) / 2n;
 
@@ -561,7 +564,9 @@ function readDate(sample) {
     date,
     {
       alpha: Number(L[0].cycle) + 1, beta: local(1) + 1, gamma: local(2) + 1, delta: local(3) + 1, epsilon: local(4) + 1,
-      eta: 11 * local(5) + local(6) + 1, iota: 4 * local(7) + local(8), lambda: 13 * local(9) + local(10), nu: 5 * local(11) + local(12),
+      // each unit is two levels below the last: the digit of the level between times its factor, plus its own
+      eta: factor(5) * local(5) + local(6) + 1, iota: factor(7) * local(7) + local(8),
+      lambda: factor(9) * local(9) + local(10), nu: factor(11) * local(11) + local(12),
       quarter: [0, 1, 2, 3].map((level) => L[level].quarter),
     },
     `${sample.label} date fields`,
@@ -780,8 +785,8 @@ function buildSpans(samples) {
   //    One pair where the reference's double position rounds the decimal the other way (0.00965 exactly).
   add('3 ms back to E[11]', E_MS[11] + 3n, E_MS[11]);
   // 4. Pairs a whole count of Blinks apart, to the millisecond below and above it: the unit boundaries
-  //    (10 Blinks ends the decimal, 25 are a Flavon, 1625 a Preon, 58500 a Helion).
-  const counts = [1n, 2n, 3n, 9n, 10n, 11n, 24n, 25n, 26n, 50n, 1624n, 1625n, 1626n, 58_500n, 4_504_500n];
+  //    (10 Blinks ends the decimal, 65 are a Flavon, 1625 a Preon, 58500 a Helion).
+  const counts = [1n, 2n, 3n, 9n, 10n, 11n, 64n, 65n, 66n, 130n, 1624n, 1625n, 1626n, 58_500n, 4_504_500n];
   for (let i = 0; i < 60; i++) {
     const s = inRange[(i * 53) % inRange.length];
     const blinks = counts[i % counts.length];
@@ -904,7 +909,7 @@ function buildCycleNames(samples) {
   for (const level of [15, 16]) {
     const ratio = prefix(level) / P12;
     add(level, 5n * ratio - 1n); //            "... 5ν" for a start inside Blink 4
-    add(level, 25n * ratio - 1n); //           "... 25ν": inside Blink 24, the last of its Flavon
+    add(level, 65n * ratio - 1n); //           "... 65ν": inside Blink 64, the last of its Flavon
     add(level, 1_000_003n * ratio + ratio / 2n);
   }
   return rows;
@@ -937,7 +942,8 @@ function buildRates() {
 /**
  * exact rule: pure.pbText for the rational num/den cycles per Blink (no 1e-9 epsilon; halves go up), with
  * design ruling 3 first: below 1 pB with a whole reciprocal it is "1 per N Blinks" (the reference writes
- * "0.04 pB" for the Flavon and "0.2 pB" for mu; those rows are listed as differing from the reference).
+ * "0.0769 pB" for mu, 1/13, and "0.04 pB" for exactly 1/25; those rows are listed as differing from the
+ * reference). The 1/25 below which a rate is "1 per N Blinks" is the reference's number, kept as it is.
  */
 function perBlinkText(num, den) {
   if (num === 0n || den === 0n) return DASH;
@@ -1164,9 +1170,9 @@ function validateSpec() {
 
   // ---- S15.6
   const rows = [
-    ['Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Nonafracton Valley, Delta Trifracton End, ε#5 34η 29ι 21λ 3ν', 'Delta Trifracton End ε#5 34η 29ι', [13, 0]],
-    ['Alpha Hexafracton Node, Beta Difracton End, Gamma Didecafracton Node, Delta Trifracton Node, ε#2 21η 12ι 6λ 5ν', 'Delta Trifracton Node ε#2 21η 12ι', [5, 6]],
-    ['Alpha Heptafracton Peak, Beta Difracton Peak, Gamma Monofracton End, Delta Pentafracton Peak, ε#2 1η 23ι 1λ 21ν', 'Delta Pentafracton Peak ε#2 1η 23ι', [10, 3]],
+    ['Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Tetrafracton Node, Delta Difracton Node, ε#7 34η 29ι 8λ 8ν', 'Delta Difracton Node ε#7 34η 29ι', [13, 0]],
+    ['Alpha Hexafracton Node, Beta Difracton End, Gamma Pentafracton Peak, Delta Monofracton Peak, ε#2 21η 12ι 2λ 25ν', 'Delta Monofracton Peak ε#2 21η 12ι', [5, 6]],
+    ['Alpha Heptafracton Peak, Beta Difracton Peak, Gamma Monofracton Node, Delta Difracton Valley, ε#9 1η 23ι 0λ 46ν', 'Delta Difracton Valley ε#9 1η 23ι', [10, 3]],
     ['Alpha Hexafracton Peak, Beta Monofracton Peak, Gamma Monofracton Peak, Delta Monofracton Peak, ε#1 1η 0ι 0λ 3ν', 'Delta Monofracton Peak ε#1 1η 0ι', [0, 0]],
   ];
   rows.forEach(([full, short, pair], i) => {
@@ -1177,16 +1183,16 @@ function validateSpec() {
     assert.equal(samples[i].date.text[5][0], full);
     assert.equal(samples[i].date.text[3][1], short);
   });
-  assert.equal(a.date.stamp, 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν');
-  // "At A the depth-7 end is 3,372.428 s away, which is the span 6ι 43λ."
+  assert.equal(a.date.stamp, 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν');
+  // "At A the depth-7 end is 3,372.428 s away, which is the span 6ι 16λ."
   assert.equal(toMs(level(a, 6).nextTime - a.tUs), '3372.428');
   const span = spans.find((s) => s.label === 'S15.6');
-  assert.deepEqual([span.t2 - span.t1, span.text[0]], [3_372_428_000n, '6ι 43λ']);
+  assert.deepEqual([span.t2 - span.t1, span.text[0]], [3_372_428_000n, '6ι 16λ']);
 
   // ---- S3.3 and S15.4 / S15.5 in passing: the unit ladder and the whole-number rates
-  assert.deepEqual(UNIT_BLINKS, [7_319_812_500n, 1_463_962_500n, 112_612_500n, 22_522_500n, 4_504_500n, 58_500n, 1625n, 25n, 1n]);
-  assert.deepEqual([5, 7, 9, 11, 13].map((L) => cycleLengths[L].text), ['11η', '4ι', '13λ', '5ν', '0.14ν']);
-  assert.deepEqual(rates.map((r) => r.factor), [1n, 5n, 25n, 325n, 1625n, 6500n, 58_500n, 643_500n, 4_504_500n, 22_522_500n, 112_612_500n]);
+  assert.deepEqual(UNIT_BLINKS, [7_319_812_500n, 1_463_962_500n, 292_792_500n, 58_558_500n, 4_504_500n, 58_500n, 1625n, 65n, 1n]);
+  assert.deepEqual([5, 7, 9, 11, 13].map((L) => cycleLengths[L].text), ['11η', '4ι', '5λ', '13ν', '0.14ν']);
+  assert.deepEqual(rates.map((r) => r.factor), [1n, 13n, 65n, 325n, 1625n, 6500n, 58_500n, 643_500n, 4_504_500n, 58_558_500n, 292_792_500n]);
   assert.deepEqual([13, 14, 15, 16].map((L) => perBlink[L].text), ['7 pB', '77 pB', '693 pB', `2${NNBSP}772 pB`]);
   assert.equal(perBlink.find((r) => r.note === 'a 110 Hz tone, SPEC S15.5').text, '34.2 pB');
 
@@ -1221,7 +1227,8 @@ const PREAMBLE = (file, what) => `/*
  * ${file} - GENERATED by tools/oracle/generate-clock.mjs. DO NOT EDIT: regenerate.
  *
  * ${what}
- * Reference: fractonica.js ${F.version} (frozen JavaScript oracle), Saros ${SERIES}, Unix clock, sync anchor ${ANCHOR}.
+ * Reference: fractonica.js ${F.version} (frozen JavaScript oracle) with the factor sequence of SPEC 3.0.0
+ * (tools/oracle/reference.mjs), Saros ${SERIES}, Unix clock, sync anchor ${ANCHOR}.
  * Layouts and conventions are documented in tools/oracle/README.md and repeated at each typedef below.
  * This header is self-contained C99: it needs <stdint.h> only and none of the fractonica.h types.
  * Strings are raw UTF-8.
@@ -1623,7 +1630,7 @@ typedef struct oracle_notation_cycle_name {
   const char *name;       /* pure.cycleName:  frc_format_cycle_name(level, cycle, 0) */
   const char *name_short; /* pure.cycleName {short: true}: the name without its Nuclide ("5η 9ι"); no core call */
   const char *short_form; /* pure.cycleShort: frc_format_cycle_name(level, cycle, 1) */
-  uint8_t  carried;       /* 1: a sub-Blink start whose 2 decimals round up to the next whole Blink ("25ν") */
+  uint8_t  carried;       /* 1: a sub-Blink start whose 2 decimals round up to the next whole Blink ("65ν") */
 } oracle_notation_cycle_name_t;
 
 #define ORACLE_NOTATION_CYCLE_NAMES_COUNT ${cycleNames.length}
@@ -1690,7 +1697,7 @@ ${S15_6.map((r) => `  ${list([cString(r.label), r.t, r.clockIndex, `\n   ${cStri
 
 /* "The stamp at A is ..." (FRC_DATE_LETTERS down to FRC_UNIT_BLINK). */
 #define ORACLE_NOTATION_S15_6_STAMP_A ${cString(samples[0].date.stamp)}
-/* "At A the depth-7 end is 3,372.428 s away, which is the span 6ι 43λ": from A to A + 3372.428 s. */
+/* "At A the depth-7 end is 3,372.428 s away, which is the span 6ι 16λ": from A to A + 3372.428 s. */
 #define ORACLE_NOTATION_S15_6_SPAN_T1_US INT64_C(${A_MS * 1000n})
 #define ORACLE_NOTATION_S15_6_SPAN_T2_US INT64_C(${(A_MS + 3_372_428n) * 1000n})
 #define ORACLE_NOTATION_S15_6_SPAN_TEXT ${cString(spans.find((s) => s.label === 'S15.6').text[0])}
@@ -1727,7 +1734,7 @@ for (const [name, text] of outputs) {
 const inSync = inRangeSamples.filter((s) => s.sync).length;
 console.log(
   [
-    `reference        fractonica.js ${F.version} at ${REFERENCE}`,
+    `reference        fractonica.js ${F.version} at ${REFERENCE}, sequence ${SEQUENCE.join(' ')}`,
     `clock samples    ${samples.length} (${inRangeSamples.length} in range, ${inSync} with a whole sync), deep ${deepSamples.length}`,
     `cycles           ${cycleTable.length}, syncs by number ${syncTable.length}, pentads by number ${pentadTable.length}`,
     `notation         ${inRangeSamples.length} dates, ${spans.length} spans, ${cycleNames.length} cycle names, ${perBlink.length} pB`,

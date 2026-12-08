@@ -8,7 +8,7 @@
  * looks at a catalogue or at a clock: it is all constants.
  *
  * THE MODEL
- *   S = [5, 13, 5, 5, 7, 11, 9, 4], repeating.
+ *   S = [5, 5, 5, 13, 7, 11, 9, 4], repeating.
  *   One cycle of level L holds S[L mod 8] cycles of level L+1  (frc_factor).
  *   P(0) = 1, P(L) = P(L-1) * S[(L-1) mod 8]                   (frc_prefix).
  *   P(L) is the number of level-L cycles in 4 Saros.
@@ -33,7 +33,7 @@
 /* S3.1  Factors and prefixes                                                 */
 /* ------------------------------------------------------------------------- */
 
-static const uint8_t FACTORS[FRC_SEQUENCE_LENGTH] FRC_PROGMEM = {5, 13, 5, 5, 7, 11, 9, 4};
+static const uint8_t FACTORS[FRC_SEQUENCE_LENGTH] FRC_PROGMEM = {5, 5, 5, 13, 7, 11, 9, 4};
 
 /* P(0) .. P(22), the list of SPEC S16.4. A table, not a loop: the clock asks
  * for a prefix on every reading. tests/test_foundation.c checks it against
@@ -41,24 +41,24 @@ static const uint8_t FACTORS[FRC_SEQUENCE_LENGTH] FRC_PROGMEM = {5, 13, 5, 5, 7,
 static const uint64_t PREFIXES[FRC_I_PREFIX_MAX_LEVEL + 1] FRC_PROGMEM = {
     1ULL,                   /*  0 alpha            */
     5ULL,                   /*  1 beta             */
-    65ULL,                  /*  2 gamma            */
-    325ULL,                 /*  3 delta            */
+    25ULL,                  /*  2 gamma            */
+    125ULL,                 /*  3 delta            */
     1625ULL,                /*  4 epsilon  Nuclide */
     11375ULL,               /*  5 zeta             */
     125125ULL,              /*  6 eta      Helion  */
     1126125ULL,             /*  7 theta            */
     4504500ULL,             /*  8 iota     Preon   */
     22522500ULL,            /*  9 kappa            */
-    292792500ULL,           /* 10 lambda   Flavon  */
-    1463962500ULL,          /* 11 mu               */
+    112612500ULL,           /* 10 lambda   Flavon  */
+    563062500ULL,           /* 11 mu               */
     7319812500ULL,          /* 12 nu       Blink   */
     51238687500ULL,         /* 13 xi               */
     563625562500ULL,        /* 14 omicron          */
     5072630062500ULL,       /* 15 pi               */
     20290520250000ULL,      /* 16 rho              */
     101452601250000ULL,     /* 17 sigma            */
-    1318883816250000ULL,    /* 18 tau              */
-    6594419081250000ULL,    /* 19 upsilon          */
+    507263006250000ULL,     /* 18 tau              */
+    2536315031250000ULL,    /* 19 upsilon          */
     32972095406250000ULL,   /* 20 phi              */
     230804667843750000ULL,  /* 21 chi   = FRC_CLOCK_MAX_LEVEL */
     2538851346281250000ULL  /* 22 psi   the last that fits 64 bits */
@@ -147,7 +147,7 @@ static const uint8_t UNIT_LEVELS[FRC_UNIT_COUNT] FRC_PROGMEM = {0, 1, 2, 3, 4, 6
 
 /* How many of the next finer unit make one of this unit (S15.1 "Made of"):
  * the product of the factors between the two unit levels. */
-static const uint8_t UNIT_PARTS[FRC_UNIT_COUNT] FRC_PROGMEM = {5, 13, 5, 5, 77, 36, 65, 25, 0};
+static const uint8_t UNIT_PARTS[FRC_UNIT_COUNT] FRC_PROGMEM = {5, 5, 5, 13, 77, 36, 25, 65, 0};
 
 /* Packed lists (see frc_internal.h section 1). The unit names are shared
  * with the date writer and parser of frc_notation.c. */

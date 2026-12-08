@@ -288,8 +288,8 @@ static void test_hierarchy_and_cycles(void)
             CHECK(frc_count_at(CAT, at, 4, 3, &count) == FRC_OK && count.number == date.epsilon);
             CHECK(frc_count_at(CAT, at, 6, 4, &count) == FRC_OK && count.number == date.eta && count.total == 77);
             CHECK(frc_count_at(CAT, at, 8, 6, &count) == FRC_OK && count.number == date.iota && count.total == 36);
-            CHECK(frc_count_at(CAT, at, 10, 8, &count) == FRC_OK && count.number == date.lambda && count.total == 65);
-            CHECK(frc_count_at(CAT, at, 12, 10, &count) == FRC_OK && count.number == date.nu && count.total == 25);
+            CHECK(frc_count_at(CAT, at, 10, 8, &count) == FRC_OK && count.number == date.lambda && count.total == 25);
+            CHECK(frc_count_at(CAT, at, 12, 10, &count) == FRC_OK && count.number == date.nu && count.total == 65);
         }
         /* errors, and the closing instant (which belongs to the last cycle) */
         CHECK(frc_count_at(CAT, INSIDE, 6, 7, &count) == FRC_ERR_ARG);
@@ -547,9 +547,9 @@ static frc_date_t a_date(void)
 {
     /* S15.6 vector A */
     frc_date_t d;
-    d.alpha = 6; d.beta = 4; d.gamma = 9; d.delta = 3; d.epsilon = 5;
-    d.eta = 34; d.iota = 29; d.lambda = 21; d.nu = 3;
-    d.quarter[0] = FRC_VALLEY; d.quarter[1] = FRC_VALLEY; d.quarter[2] = FRC_VALLEY; d.quarter[3] = FRC_END;
+    d.alpha = 6; d.beta = 4; d.gamma = 4; d.delta = 2; d.epsilon = 7;
+    d.eta = 34; d.iota = 29; d.lambda = 8; d.nu = 8;
+    d.quarter[0] = FRC_VALLEY; d.quarter[1] = FRC_VALLEY; d.quarter[2] = FRC_NODE; d.quarter[3] = FRC_NODE;
     return d;
 }
 
@@ -572,7 +572,13 @@ static void test_dates(void)
     CHECK(frc_date_to_time(CAT, &date, &t) == FRC_ERR_ARG);
     date = a_date(); date.iota = 36;
     CHECK(frc_date_to_time(CAT, &date, &t) == FRC_ERR_ARG);
-    date = a_date(); date.nu = 25;
+    date = a_date(); date.lambda = 25;
+    CHECK(frc_date_to_time(CAT, &date, &t) == FRC_ERR_ARG);
+    date = a_date(); date.nu = 65;
+    CHECK(frc_date_to_time(CAT, &date, &t) == FRC_ERR_ARG);
+    date = a_date(); date.epsilon = 14;
+    CHECK(frc_date_to_time(CAT, &date, &t) == FRC_ERR_ARG);
+    date = a_date(); date.gamma = 6;
     CHECK(frc_date_to_time(CAT, &date, &t) == FRC_ERR_ARG);
     /* "FRC_ERR_RANGE when the date is well formed but not in the catalogue (an
      * Alpha it does not have, or a Blink after its closing instant)" */
@@ -588,9 +594,9 @@ static void test_dates(void)
     date = a_date();
     /* "coarser values are treated as FRC_UNIT_DELTA" */
     CHECK(frc_format_date(&date, FRC_DATE_SHORT_LETTERS, FRC_UNIT_ALPHA, text, sizeof text) > 0);
-    CHECK_STR(text, "δ#3");
+    CHECK_STR(text, "δ#2");
     CHECK(frc_format_date(&date, FRC_DATE_SHORT, FRC_UNIT_DELTA, text, sizeof text) > 0);
-    CHECK_STR(text, "Delta Trifracton End");
+    CHECK_STR(text, "Delta Difracton Node");
     /* "FRC_ERR_ARG for an unknown form or finest, or a quarter[] above 3
      * (checked in every form, the letter forms included)" */
     CHECK(frc_format_date(&date, (frc_date_form_t)4, FRC_UNIT_BLINK, text, sizeof text) == FRC_ERR_ARG);
@@ -602,51 +608,55 @@ static void test_dates(void)
     date = a_date();
     date.alpha = 14; date.beta = 4; date.gamma = 4; date.delta = 4; /* Tetradecafracton, Tetrafracton */
     date.quarter[0] = date.quarter[1] = date.quarter[2] = date.quarter[3] = FRC_VALLEY;
-    date.epsilon = 5; date.eta = 77; date.iota = 35; date.lambda = 64; date.nu = 24;
+    date.epsilon = 13; date.eta = 77; date.iota = 35; date.lambda = 24; date.nu = 64;
     CHECK(frc_format_date(&date, FRC_DATE_FULL, FRC_UNIT_BLINK, text, sizeof text) < 160);
     CHECK(frc_format_date(&date, FRC_DATE_FULL, FRC_UNIT_BLINK, text, 160) > 0);
 
     TEST_SECTION("frc_parse_date");
     date = a_date();
     /* the header's own example */
-    CHECK(frc_parse_date("a#6 b#4 g#9 d#3 e#5 34h 29i", NULL, &parsed, &finest) == FRC_OK);
-    CHECK(parsed.alpha == 6 && parsed.beta == 4 && parsed.gamma == 9 && parsed.delta == 3 && parsed.epsilon == 5 &&
+    CHECK(frc_parse_date("a#6 b#4 g#4 d#2 e#7 34h 29i", NULL, &parsed, &finest) == FRC_OK);
+    CHECK(parsed.alpha == 6 && parsed.beta == 4 && parsed.gamma == 4 && parsed.delta == 2 && parsed.epsilon == 7 &&
           parsed.eta == 34 && parsed.iota == 29 && finest == FRC_UNIT_PREON);
     /* "parts missing at the fine end are the start: Helion 1, counts 0"; "Quarters of the result are 0" */
-    CHECK(frc_parse_date("α#6 β#4 γ#9 δ#3", NULL, &parsed, &finest) == FRC_OK);
+    CHECK(frc_parse_date("α#6 β#4 γ#4 δ#2", NULL, &parsed, &finest) == FRC_OK);
     CHECK(parsed.epsilon == 1 && parsed.eta == 1 && parsed.iota == 0 && parsed.lambda == 0 && parsed.nu == 0);
     CHECK(finest == FRC_UNIT_DELTA && parsed.quarter[0] == 0 && parsed.quarter[3] == 0);
     /* "Parts missing at the coarse end (a short form) are taken from `context`" */
     CHECK(frc_parse_date("34η 29ι", &date, &parsed, &finest) == FRC_OK);
-    CHECK(parsed.alpha == 6 && parsed.delta == 3 && parsed.epsilon == 5 && parsed.eta == 34 && parsed.iota == 29 &&
+    CHECK(parsed.alpha == 6 && parsed.delta == 2 && parsed.epsilon == 7 && parsed.eta == 34 && parsed.iota == 29 &&
           parsed.lambda == 0 && finest == FRC_UNIT_PREON);
     /* "(pass NULL to require a full date)": "a short form with context == NULL" is FRC_ERR_PARSE */
     CHECK(frc_parse_date("34η 29ι", NULL, &parsed, NULL) == FRC_ERR_PARSE);
     /* "A leading Pentad (Pentad II ·, ⬠II, P2) and quarter words are skipped" */
-    CHECK(frc_parse_date("Pentad II · Delta Trifracton End ε#5 34η 29ι", &date, &parsed, NULL) == FRC_OK);
-    CHECK(parsed.delta == 3 && parsed.eta == 34);
-    CHECK(frc_parse_date("⬠II δ#3 ε#5 34η", &date, &parsed, NULL) == FRC_OK);
-    CHECK(frc_parse_date("P2 d#3 e#5 34h", &date, &parsed, NULL) == FRC_OK);
-    CHECK(frc_parse_date("PII.3 d#3 e#5 34h", &date, &parsed, NULL) == FRC_OK); /* frc_to_ascii of "⬠II·3" */
-    CHECK(frc_parse_date("H d#3 e#5 34h", &date, &parsed, NULL) == FRC_OK);
+    CHECK(frc_parse_date("Pentad II · Delta Difracton Node ε#7 34η 29ι", &date, &parsed, NULL) == FRC_OK);
+    CHECK(parsed.delta == 2 && parsed.epsilon == 7 && parsed.eta == 34);
+    CHECK(frc_parse_date("⬠II δ#2 ε#7 34η", &date, &parsed, NULL) == FRC_OK);
+    CHECK(frc_parse_date("P2 d#2 e#7 34h", &date, &parsed, NULL) == FRC_OK);
+    CHECK(frc_parse_date("PII.3 d#2 e#7 34h", &date, &parsed, NULL) == FRC_OK); /* frc_to_ascii of "⬠II·3" */
+    CHECK(frc_parse_date("H d#2 e#7 34h", &date, &parsed, NULL) == FRC_OK);
     /* "quarter words are read and dropped, not checked against the counts" */
-    CHECK(frc_parse_date("Delta Trifracton Peak ε#5 34η 29ι", &date, &parsed, NULL) == FRC_OK);
+    CHECK(frc_parse_date("Delta Difracton Peak ε#7 34η 29ι", &date, &parsed, NULL) == FRC_OK);
     /* "case does not matter" */
-    CHECK(frc_parse_date("ALPHA HEXAFRACTON, beta #4, Γ#9, D#3", NULL, &parsed, NULL) == FRC_OK);
-    CHECK(parsed.alpha == 6 && parsed.beta == 4 && parsed.gamma == 9 && parsed.delta == 3);
+    CHECK(frc_parse_date("ALPHA HEXAFRACTON, beta #4, Γ#4, D#2", NULL, &parsed, NULL) == FRC_OK);
+    CHECK(parsed.alpha == 6 && parsed.beta == 4 && parsed.gamma == 4 && parsed.delta == 2);
     /* "an ordinal needs its '#' (a#6, never a6)" */
-    CHECK(frc_parse_date("a6 b4 g9 d3", NULL, &parsed, NULL) == FRC_ERR_PARSE);
-    CHECK(frc_parse_date("6.4.9.3", NULL, &parsed, NULL) == FRC_ERR_PARSE);
+    CHECK(frc_parse_date("a6 b4 g4 d2", NULL, &parsed, NULL) == FRC_ERR_PARSE);
+    CHECK(frc_parse_date("6.4.4.2", NULL, &parsed, NULL) == FRC_ERR_PARSE);
     /* "a gap, a duplicate or a part out of order is FRC_ERR_PARSE" */
-    CHECK(frc_parse_date("δ#3 34η", &date, &parsed, NULL) == FRC_ERR_PARSE);
-    CHECK(frc_parse_date("δ#3 δ#3", &date, &parsed, NULL) == FRC_ERR_PARSE);
+    CHECK(frc_parse_date("δ#2 34η", &date, &parsed, NULL) == FRC_ERR_PARSE);
+    CHECK(frc_parse_date("δ#2 δ#2", &date, &parsed, NULL) == FRC_ERR_PARSE);
     CHECK(frc_parse_date("29ι 34η", &date, &parsed, NULL) == FRC_ERR_PARSE);
     CHECK(frc_parse_date("", &date, &parsed, NULL) == FRC_ERR_PARSE);
     CHECK(frc_parse_date("Pentad II", &date, &parsed, NULL) == FRC_ERR_PARSE);
     CHECK(frc_parse_date("2026-10-08", &date, &parsed, NULL) == FRC_ERR_PARSE);
     CHECK(frc_parse_date("34 Helions", &date, &parsed, NULL) == FRC_ERR_PARSE);
     /* "FRC_ERR_ARG on a field out of range in text that is a date" ... */
-    CHECK(frc_parse_date("δ#3 ε#6", &date, &parsed, NULL) == FRC_ERR_ARG);
+    CHECK(frc_parse_date("δ#2 ε#14", &date, &parsed, NULL) == FRC_ERR_ARG);
+    CHECK(frc_parse_date("δ#6 ε#7", &date, &parsed, NULL) == FRC_ERR_ARG);
+    CHECK(frc_parse_date("ε#7 34η 29ι 25λ", &date, &parsed, NULL) == FRC_ERR_ARG);
+    CHECK(frc_parse_date("ε#7 34η 29ι 24λ 65ν", &date, &parsed, NULL) == FRC_ERR_ARG);
+    CHECK(frc_parse_date("ε#7 34η 29ι 24λ 64ν", &date, &parsed, NULL) == FRC_OK);
     CHECK(frc_parse_date("78η", &date, &parsed, NULL) == FRC_ERR_ARG);
     CHECK(frc_parse_date("0η", &date, &parsed, NULL) == FRC_ERR_ARG);
     CHECK(frc_parse_date("99999999999999999999η", &date, &parsed, NULL) == FRC_ERR_ARG);
@@ -654,16 +664,16 @@ static void test_dates(void)
     CHECK(frc_parse_date("78η and more", &date, &parsed, NULL) == FRC_ERR_PARSE);
     /* ... "or in a context field the result takes over" */
     date.delta = 6;
-    CHECK(frc_parse_date("ε#5 34η", &date, &parsed, NULL) == FRC_ERR_ARG);
-    CHECK(frc_parse_date("δ#3 ε#5 34η", &date, &parsed, NULL) == FRC_OK); /* delta is not taken over */
+    CHECK(frc_parse_date("ε#7 34η", &date, &parsed, NULL) == FRC_ERR_ARG);
+    CHECK(frc_parse_date("δ#2 ε#7 34η", &date, &parsed, NULL) == FRC_OK); /* delta is not taken over */
     /* "*out and *finest are written only on success" */
     parsed.alpha = 4242;
     finest = FRC_UNIT_COUNT;
-    CHECK(frc_parse_date("δ#3 ε#6", &date, &parsed, &finest) == FRC_ERR_ARG);
+    CHECK(frc_parse_date("δ#2 ε#14", &date, &parsed, &finest) == FRC_ERR_ARG);
     CHECK(frc_parse_date("nonsense", &date, &parsed, &finest) == FRC_ERR_PARSE);
     CHECK(parsed.alpha == 4242 && finest == FRC_UNIT_COUNT);
     CHECK(frc_parse_date(NULL, &date, &parsed, NULL) == FRC_ERR_ARG);
-    CHECK(frc_parse_date("δ#3", &date, NULL, NULL) == FRC_ERR_ARG);
+    CHECK(frc_parse_date("δ#2", &date, NULL, NULL) == FRC_ERR_ARG);
 }
 
 static void test_names_spans_rates(void)
@@ -682,6 +692,44 @@ static void test_names_spans_rates(void)
     CHECK_STR(text, "#25");
     CHECK(frc_format_ordinal(0, text, sizeof text) > 0);
     CHECK_STR(text, "#0");
+
+    TEST_SECTION("frc_format_helion_name");
+    /* the examples of the comment */
+    CHECK(frc_format_helion_name(1, text, sizeof text) == 4);
+    CHECK_STR(text, "Adam");
+    CHECK(frc_format_helion_name(21, text, sizeof text) > 0);
+    CHECK_STR(text, "Abraham");
+    CHECK(frc_format_helion_name(34, text, sizeof text) > 0);
+    CHECK_STR(text, "Jesse");
+    CHECK(frc_format_helion_name(35, text, sizeof text) > 0);
+    CHECK_STR(text, "David");
+    CHECK(frc_format_helion_name(77, text, sizeof text) > 0);
+    CHECK_STR(text, "Jesus");
+    /* "Joseph I (42), Joseph II (70), Joseph III (76)" */
+    CHECK(frc_format_helion_name(42, text, sizeof text) > 0);
+    CHECK_STR(text, "Joseph I");
+    CHECK(frc_format_helion_name(70, text, sizeof text) > 0);
+    CHECK_STR(text, "Joseph II");
+    CHECK(frc_format_helion_name(76, text, sizeof text) > 0);
+    CHECK_STR(text, "Joseph III");
+    /* "FRC_HELION_NAME_SIZE: 13 bytes + NUL (Mattathias II)" */
+    {
+        char exact[FRC_HELION_NAME_SIZE];
+        CHECK(frc_format_helion_name(69, exact, sizeof exact) == 13);
+        CHECK_STR(exact, "Mattathias II");
+        /* one byte short: FRC_ERR_BUFFER and a clean prefix */
+        CHECK(frc_format_helion_name(69, exact, sizeof exact - 1) == FRC_ERR_BUFFER);
+        CHECK_STR(exact, "Mattathias I");
+    }
+    /* "FRC_ERR_ARG (and "") for a number outside 1..77" */
+    CHECK(frc_format_helion_name(0, text, sizeof text) == FRC_ERR_ARG);
+    CHECK_STR(text, "");
+    CHECK(frc_format_helion_name(78, text, sizeof text) == FRC_ERR_ARG);
+    CHECK_STR(text, "");
+    CHECK(frc_format_helion_name(255, text, sizeof text) == FRC_ERR_ARG);
+    /* a NULL buffer is a buffer of size 0; the argument error wins */
+    CHECK(frc_format_helion_name(1, NULL, 0) == FRC_ERR_BUFFER);
+    CHECK(frc_format_helion_name(0, NULL, 0) == FRC_ERR_ARG);
     /* the examples of the comment */
     CHECK(frc_format_cycle_name(3, 2, 0, text, sizeof text) > 0);
     CHECK_STR(text, "Delta Trifracton");
@@ -697,11 +745,11 @@ static void test_names_spans_rates(void)
     CHECK(frc_format_cycle_name(8, (77 + 4) * 36 + 9, 1, text, sizeof text) > 0);
     CHECK_STR(text, "9ι");
     /* "a start within half a hundredth of the next Blink reads as that Blink
-     * (... 25ν for 24.9996 ...)": level 21 has 31,531,500 cycles in a Blink */
-    CHECK(frc_format_cycle_name(21, UINT64_C(31531500) * 25 - 1, 1, text, sizeof text) > 0);
-    CHECK_STR(text, "25ν");
-    CHECK(frc_format_cycle_name(21, UINT64_C(31531500) * 24, 1, text, sizeof text) > 0);
-    CHECK_STR(text, "24ν");
+     * (... 65ν for 64.9996, although Blinks count 0..64)": level 21 has 31,531,500 cycles in a Blink */
+    CHECK(frc_format_cycle_name(21, UINT64_C(31531500) * 65 - 1, 1, text, sizeof text) > 0);
+    CHECK_STR(text, "65ν");
+    CHECK(frc_format_cycle_name(21, UINT64_C(31531500) * 64, 1, text, sizeof text) > 0);
+    CHECK_STR(text, "64ν");
     /* "FRC_ERR_ARG for level > FRC_CLOCK_MAX_LEVEL; FRC_ERR_OVERFLOW for (level 0, cycle UINT64_MAX)" */
     CHECK(frc_format_cycle_name(22, 0, 0, text, sizeof text) == FRC_ERR_ARG);
     CHECK(frc_format_cycle_name(0, UINT64_MAX, 0, text, sizeof text) == FRC_ERR_OVERFLOW);
@@ -812,7 +860,7 @@ static void test_names_spans_rates(void)
 
     /* frc_span_parts: "greedily from the largest unit that fits ... NON-ZERO parts;
      * with keep_zeros the next max_parts consecutive units, zeros included" */
-    span.negative = 0; span.blinks = 3 * UINT64_C(58500) + 5 * 25; span.frac = 0;
+    span.negative = 0; span.blinks = 3 * UINT64_C(58500) + 5 * 65; span.frac = 0;
     CHECK_EQ_U64(frc_span_parts(&span, 2, 0, parts), 2);
     CHECK(parts[0].unit == FRC_UNIT_HELION && parts[0].count == 3 && parts[1].unit == FRC_UNIT_FLAVON && parts[1].count == 5);
     CHECK_EQ_U64(frc_span_parts(&span, 2, 1, parts), 2);
@@ -833,7 +881,8 @@ static void test_names_spans_rates(void)
             {1, 0, 0.00005, "<0.001ν"}, {1, 0, 0.0005, "<0.001ν"},  {1, 2, 0.6, "−2.6ν"},
             {0, 0, 0.0, "0ν"},          {1, 0, 0.0, "0ν"},          {1, 0, 0.0011, "−0.0011ν"},
             {0, 10, 0.6, "10ν"},        {0, 24, 0.99, "24ν"},       {0, 4, 0.0, "4ν"},
-            {0, 0, 0.0032, "0.0032ν"},  {0, 2, 0.25, "2.3ν"},       {1, 25, 0.0, "−1λ"},
+            {0, 0, 0.0032, "0.0032ν"},  {0, 2, 0.25, "2.3ν"},       {1, 65, 0.0, "−1λ"},
+            {0, 64, 0.99, "64ν"},
         };
         size_t i;
         for (i = 0; i < sizeof spans / sizeof spans[0]; i++) {
@@ -858,7 +907,7 @@ static void test_names_spans_rates(void)
     CHECK(frc_format_span(&span, 0, text, sizeof text) > 0);
     CHECK_STR(text, "1ν");
     /* "max_parts 0 means the default precision, 2" */
-    span.negative = 0; span.blinks = UINT64_C(4504500) * 2 + 58500 * 5 + 1625 * 7 + 25 * 9 + 11; span.frac = 0;
+    span.negative = 0; span.blinks = UINT64_C(4504500) * 2 + 58500 * 5 + 1625 * 7 + 65 * 9 + 11; span.frac = 0;
     CHECK(frc_format_span(&span, 0, text, sizeof text) > 0);
     CHECK_STR(text, "2ε 5η");
     CHECK(frc_format_span(&span, 5, text, sizeof text) > 0);
@@ -876,7 +925,7 @@ static void test_names_spans_rates(void)
     CHECK(frc_level_per_blink(6, &num, &den) == FRC_OK && num == 1 && den == 58500);
     CHECK(frc_level_per_blink(12, &num, &den) == FRC_OK && num == 1 && den == 1);
     /* "FRC_ERR_OVERFLOW when the value does not fit 64 bits (level > 35)" */
-    CHECK(frc_level_per_blink(35, &num, &den) == FRC_OK && num == UINT64_C(18279729693225000000) && den == 1);
+    CHECK(frc_level_per_blink(35, &num, &den) == FRC_OK && num == UINT64_C(7030665266625000000) && den == 1);
     CHECK(frc_level_per_blink(36, &num, &den) == FRC_ERR_OVERFLOW);
     CHECK(frc_level_per_blink(63, &num, &den) == FRC_ERR_ARG);
     /* frc_format_per_blink, each clause of the comment */
@@ -885,6 +934,7 @@ static void test_names_spans_rates(void)
             {7, 1, "7 pB"},                      {342, 10, "34.2 pB"},       {14, 2, "7 pB"},
             {0, 1, "—"},                         {1, 0, "—"},                {1, 25, "1 per 25 Blinks"},
             {1, 5, "1 per 5 Blinks"},            {2, 50, "1 per 25 Blinks"}, {3, 4, "0.75 pB"},
+            {1, 65, "1 per 65 Blinks"},          {1, 13, "1 per 13 Blinks"}, {2, 26, "1 per 13 Blinks"},
             {1, 20, "1 per 20 Blinks"},          {4001, 100000, "0.04 pB"},
             {1, 26, "1 per 26 Blinks"},          {1, 58500, "1 per 58\xE2\x80\xAF" "500 Blinks"},
             {2, 51, "1 per 26 Blinks"},          {9994, 100, "99.9 pB"},     {9995, 100, "100 pB"},
@@ -922,12 +972,12 @@ static void test_pure_wording(void)
     CHECK_STR(text, "142\xE2\x80\xAF" "033\xE2\x80\xAF" "641\xE2\x80\xAF" "750\xE2\x80\xAF" "000");
     CHECK_EQ_I64(frc_format_count(UINT64_MAX, text, 39), 38);
     CHECK_EQ_I64(frc_format_count(UINT64_MAX, text, 38), FRC_ERR_BUFFER);
-    /* "The Helion (level 6) is 58 500ν in Blinks, 2 340λ in Flavons, 36ι in Preons and 1η in Helions;
+    /* "The Helion (level 6) is 58 500ν in Blinks, 900λ in Flavons, 36ι in Preons and 1η in Helions;
      * level 5 is 11η" */
     CHECK(frc_format_level_in_unit(6, FRC_UNIT_BLINK, text, sizeof text) > 0);
     CHECK_STR(text, "58\xE2\x80\xAF" "500ν");
     CHECK(frc_format_level_in_unit(6, FRC_UNIT_FLAVON, text, sizeof text) > 0);
-    CHECK_STR(text, "2\xE2\x80\xAF" "340λ");
+    CHECK_STR(text, "900λ");
     CHECK(frc_format_level_in_unit(6, FRC_UNIT_PREON, text, sizeof text) > 0);
     CHECK_STR(text, "36ι");
     CHECK(frc_format_level_in_unit(6, FRC_UNIT_HELION, text, sizeof text) > 0);
@@ -952,11 +1002,11 @@ static void test_pure_wording(void)
 
     TEST_SECTION("frc_format_level_rate");
     /* "level <= 12: byte for byte the text of frc_format_per_blink for the ratio of
-     * frc_level_per_blink(level): 1 pB (level 12), 1 per 5 Blinks, 1 per 25 Blinks,
+     * frc_level_per_blink(level): 1 pB (level 12), 1 per 13 Blinks, 1 per 65 Blinks,
      * 1 per 325 Blinks ...
      * 1 per 58 500 Blinks (the Helion). `digits` changes nothing there." */
     {
-        static const char *const down[4] = {"1 pB", "1 per 5 Blinks", "1 per 25 Blinks", "1 per 325 Blinks"};
+        static const char *const down[4] = {"1 pB", "1 per 13 Blinks", "1 per 65 Blinks", "1 per 325 Blinks"};
         uint8_t level, digits;
         for (level = 0; level <= 12; level++) {
             uint64_t num, den;
@@ -997,11 +1047,11 @@ static void test_pure_wording(void)
         }
         CHECK_EQ_I64(digits, 42);
     }
-    /* "digits 2..9: N below 1 000 000 is still written in full (900 900 pB, level 19)" */
+    /* "digits 2..9: N below 1 000 000 is still written in full (346 500 pB, level 19)" */
     CHECK(frc_format_level_rate(19, 2, text, sizeof text) > 0);
-    CHECK_STR(text, "900\xE2\x80\xAF" "900 pB");
+    CHECK_STR(text, "346\xE2\x80\xAF" "500 pB");
     CHECK(frc_format_level_rate(19, 9, text, sizeof text) > 0);
-    CHECK_STR(text, "900\xE2\x80\xAF" "900 pB");
+    CHECK_STR(text, "346\xE2\x80\xAF" "500 pB");
     /* "from 1 000 000 up it is d.ddd × 10ⁿ pB ...: 1.420 × 10¹⁴ pB (level 29, 4 digits)" */
     CHECK(frc_format_level_rate(29, 4, text, sizeof text) > 0);
     CHECK_STR(text, "1.420 × 10¹⁴ pB");
@@ -1057,9 +1107,9 @@ static void test_pure_wording(void)
     CHECK(c.num == 299792458 && c.den == 1);
     CHECK(frc_format_light_span(6, c, 0, text, sizeof text) > 0);
     CHECK_STR(text, "1η");
-    /* "One Helion in each medium of S16.3 reads 1η, 24ι 1λ, 3.5ν, 2.05ξ, 5.15ο, 1.80ο, 6.15χ" */
+    /* "One Helion in each medium of S16.3 reads 1η, 24ι 26ν, 3.5ν, 2.05ξ, 5.15ο, 1.80ο, 6.15χ" */
     {
-        static const char *const helion[FRC_MEDIUM_COUNT] = {"1η", "24ι 1λ", "3.5ν", "2.05ξ", "5.15ο", "1.80ο", "6.15χ"};
+        static const char *const helion[FRC_MEDIUM_COUNT] = {"1η", "24ι 26ν", "3.5ν", "2.05ξ", "5.15ο", "1.80ο", "6.15χ"};
         for (medium = 0; medium < FRC_MEDIUM_COUNT; medium++) {
             CHECK(frc_format_light_span(6, frc_medium_speed((frc_medium_t)medium), 0, text, sizeof text) > 0);
             CHECK_STR(text, helion[medium]);
@@ -1069,9 +1119,9 @@ static void test_pure_wording(void)
     speed.num = UINT64_C(105) * 299792458; speed.den = 100;
     CHECK(frc_format_light_span(12, speed, 0, text, sizeof text) > 0);
     CHECK_STR(text, "1.1ν");
-    /* "5.15ο, 10.8τ, 1.00ξ (light at level 13)" */
+    /* "5.15ο, 4.16τ, 1.00ξ (light at level 13)" */
     CHECK(frc_format_light_span(12, frc_medium_speed(FRC_MEDIUM_DIAMOND), 0, text, sizeof text) > 0);
-    CHECK_STR(text, "10.8τ");
+    CHECK_STR(text, "4.16τ");
     CHECK(frc_format_light_span(13, c, 0, text, sizeof text) > 0);
     CHECK_STR(text, "1.00ξ");
     /* "rounded half to even from the exact value": 1.005ξ and 1.015ξ */
@@ -1451,9 +1501,190 @@ static void test_civil_and_text(void)
      * per byte for bytes that are not UTF-8" */
     CHECK(frc_to_ascii("\xC3\xA9 \xE2\x82\xAC \xF0\x9F\x8C\x91 \xFF\x80 \xE2\x82", text, sizeof text) > 0);
     CHECK_STR(text, "? ? ? ?? ??");
+    /* "the combining dot above of a falling wave digit (U+0307) "^"" */
+    CHECK(frc_to_ascii("\xE2\x88\x92" "9\xCC\x87", text, sizeof text) == 3);
+    CHECK_STR(text, "-9^");
     CHECK(frc_to_ascii(NULL, text, sizeof text) == FRC_ERR_ARG);
     CHECK(frc_to_ascii("αβγ", text, 3) == FRC_ERR_BUFFER);
     CHECK_STR(text, "ab");
+}
+
+/* ------------------------------------------------------------------------- */
+/* S17  Wave digits                                                           */
+/* ------------------------------------------------------------------------- */
+
+static void test_wave_digits(void)
+{
+    frc_wave_t w;
+    frc_wave_t v;
+    frc_wave_t out;
+    frc_wave_sum_t sum;
+    frc_wave_interference_t inter;
+    frc_wave_scale_t scale;
+    frc_wave_pair_t pair;
+    frc_bounce_t bounce;
+    uint32_t phase;
+    int32_t s;
+    int dropped;
+    char text[32];
+
+    TEST_SECTION("S17: what a digit may be");
+    /* "FRC_WAVE_MAX_EXTREME ... 2^30 - 1" */
+    CHECK(FRC_WAVE_MAX_EXTREME == (1u << 30) - 1u);
+    /* "|x| <= M and sigma +1 or -1" */
+    w.x = 3;
+    w.sigma = 1;
+    CHECK(frc_wave_phase(12, &w, &phase) == FRC_OK && phase == 3);
+    w.sigma = -1;
+    CHECK(frc_wave_phase(12, &w, &phase) == FRC_OK && phase == 21);
+    w.sigma = 0;
+    phase = 99;
+    CHECK(frc_wave_phase(12, &w, &phase) == FRC_ERR_ARG && phase == 99);
+    w.sigma = 2;
+    CHECK(frc_wave_phase(12, &w, &phase) == FRC_ERR_ARG && phase == 99);
+    w.x = 13;
+    w.sigma = 1;
+    CHECK(frc_wave_phase(12, &w, &phase) == FRC_ERR_ARG && phase == 99);
+    w.x = -13;
+    CHECK(frc_wave_phase(12, &w, &phase) == FRC_ERR_ARG && phase == 99);
+    /* "at an extreme sigma may also be 0, and an extreme is read as rising whatever its sigma" */
+    w.x = 12;
+    w.sigma = 0;
+    CHECK(frc_wave_phase(12, &w, &phase) == FRC_OK && phase == 12);
+    w.sigma = -1;
+    CHECK(frc_wave_negate(12, &w, &out) == FRC_OK && out.x == -12 && out.sigma == 1);
+    w.x = -12;
+    w.sigma = 0;
+    CHECK(frc_wave_phase(12, &w, &phase) == FRC_OK && phase == 36);
+    w.sigma = 2;
+    CHECK(frc_wave_phase(12, &w, &phase) == FRC_ERR_ARG);
+    /* "m outside 1..FRC_WAVE_MAX_EXTREME ... or a NULL pointer" */
+    w.x = 0;
+    w.sigma = 1;
+    CHECK(frc_wave_phase(0, &w, &phase) == FRC_ERR_ARG);
+    CHECK(frc_wave_phase(FRC_WAVE_MAX_EXTREME + 1u, &w, &phase) == FRC_ERR_ARG);
+    CHECK(frc_wave_phase(FRC_WAVE_MAX_EXTREME, &w, &phase) == FRC_OK && phase == 0);
+    CHECK(frc_wave_phase(12, NULL, &phase) == FRC_ERR_ARG);
+    CHECK(frc_wave_phase(12, &w, NULL) == FRC_ERR_ARG);
+    out.x = 77;
+    CHECK(frc_wave_at_phase(0, 5, &out) == FRC_ERR_ARG && out.x == 77);
+    CHECK(frc_wave_at_phase(12, 5, NULL) == FRC_ERR_ARG);
+    CHECK(frc_wave_signed_phase(0, 5, &s) == FRC_ERR_ARG);
+    CHECK(frc_wave_signed_phase(12, 5, NULL) == FRC_ERR_ARG);
+    CHECK(frc_wave_negate(12, NULL, &out) == FRC_ERR_ARG && out.x == 77);
+    CHECK(frc_wave_negate(12, &w, NULL) == FRC_ERR_ARG);
+    v.x = 99;
+    v.sigma = 1;
+    sum.raw = 77;
+    CHECK(frc_wave_add(12, &w, &v, &sum) == FRC_ERR_ARG && sum.raw == 77);
+    CHECK(frc_wave_add(12, &v, &w, &sum) == FRC_ERR_ARG && sum.raw == 77);
+    CHECK(frc_wave_add(12, NULL, &w, &sum) == FRC_ERR_ARG && sum.raw == 77);
+    CHECK(frc_wave_add(12, &w, &w, NULL) == FRC_ERR_ARG);
+    CHECK(frc_wave_add(0, &w, &w, &sum) == FRC_ERR_ARG && sum.raw == 77);
+    CHECK(frc_wave_subtract(12, &w, &v, &sum) == FRC_ERR_ARG && sum.raw == 77);
+    CHECK(frc_wave_subtract(12, &w, &w, NULL) == FRC_ERR_ARG);
+    inter.sum = 77;
+    CHECK(frc_wave_interfere(12, &w, &v, &inter) == FRC_ERR_ARG && inter.sum == 77);
+    CHECK(frc_wave_interfere(12, &w, &w, NULL) == FRC_ERR_ARG);
+    scale.product = 77;
+    CHECK(frc_wave_scale(12, &v, &w, &scale) == FRC_ERR_ARG && scale.product == 77);
+    CHECK(frc_wave_scale(12, &w, &w, NULL) == FRC_ERR_ARG);
+    pair.beat.x = 77;
+    CHECK(frc_wave_pair(12, &w, &v, &pair) == FRC_ERR_ARG && pair.beat.x == 77);
+    CHECK(frc_wave_pair(12, &w, &w, NULL) == FRC_ERR_ARG);
+
+    TEST_SECTION("S17: phases and reflection");
+    /* "any whole number taken mod 4M" */
+    CHECK(frc_wave_at_phase(12, -1, &out) == FRC_OK && out.x == -1 && out.sigma == 1);
+    CHECK(frc_wave_at_phase(12, 13, &out) == FRC_OK && out.x == 11 && out.sigma == -1);
+    CHECK(frc_wave_at_phase(12, 48 + 36, &out) == FRC_OK && out.x == -12 && out.sigma == 1);
+    /* "-2M < *out <= 2M" */
+    CHECK(frc_wave_signed_phase(12, 24, &s) == FRC_OK && s == 24);
+    CHECK(frc_wave_signed_phase(12, -24, &s) == FRC_OK && s == 24);
+    CHECK(frc_wave_signed_phase(12, 25, &s) == FRC_OK && s == -23);
+    /* R: "a raw amplitude in -2M..2M carried with sigma +1 or -1"; "bounce may be NULL" */
+    CHECK(frc_wave_reflect(12, 15, 1, &out, &bounce) == FRC_OK && out.x == 9 && out.sigma == -1 && bounce == FRC_BOUNCE_CREST);
+    CHECK(frc_wave_reflect(12, -15, -1, &out, NULL) == FRC_OK && out.x == -9 && out.sigma == 1);
+    CHECK(frc_wave_reflect(12, -12, -1, &out, &bounce) == FRC_OK && out.x == -12 && out.sigma == 1 && bounce == FRC_BOUNCE_TOUCH);
+    CHECK(frc_wave_reflect(12, 5, -1, &out, &bounce) == FRC_OK && out.x == 5 && out.sigma == -1 && bounce == FRC_BOUNCE_NONE);
+    CHECK(frc_wave_reflect(12, 24, 1, &out, &bounce) == FRC_OK && out.x == 0 && out.sigma == -1 && bounce == FRC_BOUNCE_CREST);
+    out.x = 77;
+    CHECK(frc_wave_reflect(12, 25, 1, &out, &bounce) == FRC_ERR_ARG && out.x == 77);
+    CHECK(frc_wave_reflect(12, -25, 1, &out, &bounce) == FRC_ERR_ARG && out.x == 77);
+    CHECK(frc_wave_reflect(12, 5, 0, &out, &bounce) == FRC_ERR_ARG && out.x == 77);
+    CHECK(frc_wave_reflect(12, 5, 1, NULL, &bounce) == FRC_ERR_ARG);
+    CHECK(frc_wave_reflect(0, 0, 1, &out, &bounce) == FRC_ERR_ARG);
+
+    TEST_SECTION("S17: the operations");
+    /* "(-)W ... the strokes mirror, the dot stays" */
+    w.x = 5;
+    w.sigma = -1;
+    CHECK(frc_wave_negate(12, &w, &out) == FRC_OK && out.x == -5 && out.sigma == -1);
+    /* "out->addend is (-)W2" */
+    v.x = 3;
+    v.sigma = 1;
+    CHECK(frc_wave_subtract(12, &v, &w, &sum) == FRC_OK && sum.addend.x == -5 && sum.addend.sigma == -1);
+    CHECK(frc_wave_add(12, &v, &w, &sum) == FRC_OK && sum.addend.x == 5 && sum.addend.sigma == -1);
+    /* "NOT a phase operation" */
+    CHECK(frc_wave_interfere(12, &v, &w, &inter) == FRC_OK && inter.out.x == 8 && inter.out.sigma == 1);
+    CHECK(sum.out.x == 2 && sum.out.sigma == -1);
+    /* "the digit at phase(a) * signed phase(b) mod 4M" */
+    CHECK(frc_wave_scale(12, &w, &v, &scale) == FRC_OK && scale.factor == 19 && scale.times == 3
+          && scale.product == 57 && scale.phase == 9 && scale.out.x == 9 && scale.out.sigma == 1);
+    /* the largest product: (4M - 1) 2M < 2^63 */
+    w.x = -1;
+    w.sigma = 1;
+    v.x = 0;
+    v.sigma = -1;
+    CHECK(frc_wave_scale(FRC_WAVE_MAX_EXTREME, &w, &v, &scale) == FRC_OK);
+    CHECK(scale.factor == 4u * FRC_WAVE_MAX_EXTREME - 1u && scale.times == 2 * (int32_t)FRC_WAVE_MAX_EXTREME);
+    CHECK(scale.product == (int64_t)scale.factor * scale.times);
+    /* "the two candidates for each digit" */
+    w.x = 10;
+    w.sigma = 1;
+    v.x = 5;
+    v.sigma = 1;
+    CHECK(frc_wave_pair(12, &w, &v, &pair) == FRC_OK && pair.first[0].x == 10 && pair.first[1].x == -10
+          && pair.first[1].sigma == -1 && pair.second[0].x == 5 && pair.second[1].x == -5);
+
+    TEST_SECTION("S17: the written form");
+    /* "9", "9̇", "−9̇", "0̇", "−12" */
+    w.x = 9;
+    w.sigma = 1;
+    CHECK(frc_format_wave(12, &w, text, sizeof text) == 1);
+    CHECK_STR(text, "9");
+    w.sigma = -1;
+    CHECK(frc_format_wave(12, &w, text, sizeof text) == 3);
+    CHECK_STR(text, "9\xCC\x87");
+    w.x = -9;
+    CHECK(frc_format_wave(12, &w, text, sizeof text) == 6);
+    CHECK_STR(text, "\xE2\x88\x92" "9\xCC\x87");
+    w.x = 0;
+    CHECK(frc_format_wave(12, &w, text, sizeof text) == 3);
+    CHECK_STR(text, "0\xCC\x87");
+    w.x = -12;
+    w.sigma = -1; /* an extreme takes no dot */
+    CHECK(frc_format_wave(12, &w, text, sizeof text) == 5);
+    CHECK_STR(text, "\xE2\x88\x92" "12");
+    /* the text functions: FRC_ERR_ARG leaves "", a NULL buffer is FRC_ERR_BUFFER */
+    w.x = 13;
+    CHECK(frc_format_wave(12, &w, text, sizeof text) == FRC_ERR_ARG);
+    CHECK_STR(text, "");
+    CHECK(frc_format_wave(12, NULL, text, sizeof text) == FRC_ERR_ARG);
+    CHECK(frc_format_wave(0, &v, text, sizeof text) == FRC_ERR_ARG);
+    CHECK(frc_format_wave(12, &v, NULL, 16) == FRC_ERR_BUFFER);
+    /* the reader: "Reads back ... frc_to_ascii of it"; "−0" is 0; the dot dropped on an extreme */
+    CHECK(frc_parse_wave(12, "-9^", &out, &dropped) == FRC_OK && out.x == -9 && out.sigma == -1 && dropped == 0);
+    CHECK(frc_parse_wave(12, "\xE2\x88\x92" "0", &out, NULL) == FRC_OK && out.x == 0 && out.sigma == 1);
+    CHECK(frc_parse_wave(12, "-12^", &out, &dropped) == FRC_OK && out.x == -12 && out.sigma == 1 && dropped == 1);
+    out.x = 77;
+    dropped = 5;
+    CHECK(frc_parse_wave(12, "", &out, &dropped) == FRC_ERR_PARSE && out.x == 77 && dropped == 5);
+    CHECK(frc_parse_wave(12, "9x", &out, &dropped) == FRC_ERR_PARSE && out.x == 77 && dropped == 5);
+    CHECK(frc_parse_wave(12, "13", &out, &dropped) == FRC_ERR_RANGE && out.x == 77 && dropped == 5);
+    CHECK(frc_parse_wave(12, NULL, &out, NULL) == FRC_ERR_ARG);
+    CHECK(frc_parse_wave(12, "9", NULL, NULL) == FRC_ERR_ARG);
+    CHECK(frc_parse_wave(0, "0", &out, NULL) == FRC_ERR_ARG);
 }
 
 
@@ -1567,21 +1798,23 @@ static void test_requests(void)
     CHECK(frc_format_date_term(&date, FRC_UNIT_ALPHA, text, sizeof text) > 0);
     CHECK_STR(text, "α#6");
     CHECK(frc_format_date_term(&date, FRC_UNIT_NUCLIDE, text, sizeof text) > 0);
-    CHECK_STR(text, "ε#5");
+    CHECK_STR(text, "ε#7");
     CHECK(frc_format_date_term(&date, FRC_UNIT_HELION, text, sizeof text) > 0);
     CHECK_STR(text, "34η");
     CHECK(frc_format_date_term(&date, FRC_UNIT_PREON, text, sizeof text) > 0);
     CHECK_STR(text, "29ι");
+    CHECK(frc_format_date_term(&date, FRC_UNIT_FLAVON, text, sizeof text) > 0);
+    CHECK_STR(text, "8λ");
     CHECK(frc_format_date_term(&date, FRC_UNIT_BLINK, text, sizeof text) > 0);
-    CHECK_STR(text, "3ν");
+    CHECK_STR(text, "8ν");
     CHECK(frc_format_date_term(&date, FRC_UNIT_COUNT, text, sizeof text) == FRC_ERR_ARG && text[0] == '\0');
     CHECK(frc_format_date_term(NULL, FRC_UNIT_BLINK, text, sizeof text) == FRC_ERR_ARG);
 
     TEST_SECTION("frc_format_span_signed, frc_format_span_in_unit");
-    span.negative = 0; span.blinks = 6 * 1625 + 43 * 25; span.frac = 0;
+    span.negative = 0; span.blinks = 6 * 1625 + 16 * 65; span.frac = 0;
     CHECK(frc_format_span_signed(&span, 0, text, sizeof text) > 0);
-    CHECK_STR(text, "+6ι 43λ");
-    span.negative = 1; span.blinks = 20 * 1625 + 21 * 25;
+    CHECK_STR(text, "+6ι 16λ");
+    span.negative = 1; span.blinks = 20 * 1625 + 21 * 65;
     CHECK(frc_format_span_signed(&span, 0, text, sizeof text) > 0);
     CHECK_STR(text, "−20ι 21λ");
     span.blinks = 0; span.frac = 0;
@@ -1591,11 +1824,11 @@ static void test_requests(void)
     CHECK(frc_format_span_signed(&span, 0, text, sizeof text) > 0);
     CHECK_STR(text, "<0.001ν");
     CHECK(frc_format_span_signed(NULL, 0, text, sizeof text) == FRC_ERR_ARG);
-    /* "A drift of -6 236.9 Flavons is "−6 236λ"; 24.9 Blinks in Flavons "0λ"" */
-    span.negative = 1; span.blinks = 6236 * 25 + 22; span.frac = 0xE6666666u;
+    /* "A drift of -6 236.9 Flavons is "−6 236λ"; 64.9 Blinks in Flavons "0λ"" */
+    span.negative = 1; span.blinks = 6236 * 65 + 58; span.frac = 0x80000000u; /* 0.9 Flavon = 58.5 Blinks */
     CHECK(frc_format_span_in_unit(&span, FRC_UNIT_FLAVON, text, sizeof text) > 0);
     CHECK_STR(text, "−6 236λ");
-    span.negative = 0; span.blinks = 24; span.frac = 0xE6666666u;
+    span.negative = 0; span.blinks = 64; span.frac = 0xE6666666u;
     CHECK(frc_format_span_in_unit(&span, FRC_UNIT_FLAVON, text, sizeof text) > 0);
     CHECK_STR(text, "0λ");
     CHECK(frc_format_span_in_unit(&span, FRC_UNIT_COUNT, text, sizeof text) == FRC_ERR_ARG);
@@ -1703,27 +1936,27 @@ static void test_requests(void)
     CHECK_STR(text, "5 β");
     CHECK(frc_format_level_children(29, text, sizeof text) > 0);
     CHECK_STR(text, "11 η1");
-    CHECK(frc_format_level_children(57, text, sizeof text) == 6);
-    CHECK_STR(text, "13 λ2");
+    CHECK(frc_format_level_children(59, text, sizeof text) == 6);
+    CHECK_STR(text, "13 ν2");
     CHECK(frc_format_level_children(62, text, sizeof text) == FRC_ERR_ARG);
     CHECK(frc_format_level_in_parent(6, text, sizeof text) > 0);
     CHECK_STR(text, "11 in ζ");
     CHECK(frc_format_level_in_parent(1, text, sizeof text) > 0);
     CHECK_STR(text, "5 in α");
-    CHECK(frc_format_level_in_parent(58, text, sizeof text) == 9);
-    CHECK_STR(text, "13 in κ2");
+    CHECK(frc_format_level_in_parent(60, text, sizeof text) == 9);
+    CHECK_STR(text, "13 in μ2");
     CHECK(frc_format_level_in_parent(0, text, sizeof text) == FRC_ERR_ARG);
     CHECK(frc_format_level_in_parent(63, text, sizeof text) == FRC_ERR_ARG);
     CHECK(frc_format_unit_in_parent(FRC_UNIT_HELION, text, sizeof text) > 0);
     CHECK_STR(text, "77 in ε");
     CHECK(frc_format_unit_in_parent(FRC_UNIT_BLINK, text, sizeof text) > 0);
-    CHECK_STR(text, "25 in λ");
+    CHECK_STR(text, "65 in λ");
     CHECK(frc_format_unit_in_parent(FRC_UNIT_BETA, text, sizeof text) > 0);
     CHECK_STR(text, "5 in α");
     CHECK(frc_format_unit_in_parent(FRC_UNIT_ALPHA, text, sizeof text) == FRC_ERR_ARG);
     CHECK(frc_format_unit_in_parent(FRC_UNIT_COUNT, text, sizeof text) == FRC_ERR_ARG);
     CHECK(frc_format_prefix_factors(6, text, sizeof text) > 0);
-    CHECK_STR(text, "125 125 = 5 · 13 · 5 · 5 · 7 · 11");
+    CHECK_STR(text, "125 125 = 5 · 5 · 5 · 13 · 7 · 11");
     CHECK(frc_format_prefix_factors(1, text, sizeof text) > 0);
     CHECK_STR(text, "5 = 5");
     CHECK(frc_format_prefix_factors(0, text, sizeof text) > 0);
@@ -1747,9 +1980,9 @@ static void test_requests(void)
 
     TEST_SECTION("A1, A2, A3: the changed texts");
     CHECK(frc_format_level_rate(10, 0, text, sizeof text) > 0);
-    CHECK_STR(text, "1 per 25 Blinks");
+    CHECK_STR(text, "1 per 65 Blinks");
     CHECK(frc_format_level_rate(11, 0, text, sizeof text) > 0);
-    CHECK_STR(text, "1 per 5 Blinks");
+    CHECK_STR(text, "1 per 13 Blinks");
     CHECK(frc_format_per_blink(1, 2, text, sizeof text) > 0);
     CHECK_STR(text, "1 per 2 Blinks");
     CHECK(frc_format_band(FRC_BAND_NONE, text, sizeof text) > 0);
@@ -1873,6 +2106,7 @@ int main(void)
     test_arcs();
 #endif
     test_civil_and_text();
+    test_wave_digits();
     test_requests();
     return TEST_SUMMARY("header");
 }

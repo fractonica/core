@@ -99,7 +99,7 @@ typedef struct { oracle_ladder_sci_t value; uint64_t bits; } oracle_ladder_sci_d
 oracle_ladder_sci_double[ORACLE_LADDER_SCI_DOUBLE_COUNT]   /* 378: period, frequency, vacuum length of each full row */
 ```
 
-For `frc_sci_to_double`: the double nearest to `mantissa × 10^exp10` itself. **28 of these 378 differ
+For `frc_sci_to_double`: the double nearest to `mantissa × 10^exp10` itself. **22 of these 378 differ
 by one unit in the last place from the double of the exact rational** in `oracle_ladder_full`: 17
 digits are not enough to round twice. So `frc_period_seconds` and its two siblings cannot be written
 as `frc_sci_to_double(frc_period(...))`; they have to round the exact rational.
@@ -116,7 +116,7 @@ oracle_ladder_band_names[9]     /* "—" (U+2014), "audible", "radio", "microwav
                                    "visible", "ultraviolet", "X-ray", "gamma ray" */
 
 typedef struct { uint64_t num, den; uint8_t level, band; } oracle_ladder_band_edge_t;
-oracle_ladder_band_edges[ORACLE_LADDER_BAND_EDGE_COUNT]   /* 57 */
+oracle_ladder_band_edges[ORACLE_LADDER_BAND_EDGE_COUNT]   /* 60 */
 ```
 
 The edge vectors are intervals `num/den` ms made to put `f(level)` **exactly** on an edge

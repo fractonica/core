@@ -596,6 +596,7 @@ uint8_t frc_i_utf8_decode(const char *s, uint32_t *codepoint);
 #define FRC_I_CP_SUP_PLUS 0x207Au /* ⁺                                 */
 #define FRC_I_CP_SUP_MINUS 0x207Bu /* ⁻                                */
 #define FRC_I_CP_MINUS    0x2212u /* −  minus sign                -> - */
+#define FRC_I_CP_DOT_ABOVE 0x0307u /* combining dot above: a falling wave digit -> ^ */
 #define FRC_I_CP_SQUARE   0x25FBu /* ◻  Hypopentad                -> H */
 #define FRC_I_CP_PENTAGON 0x2B20u /* ⬠  Pentad                    -> P */
 

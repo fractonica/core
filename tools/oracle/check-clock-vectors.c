@@ -34,9 +34,9 @@ static long checks = 0;
         }                                          \
     } while (0)
 
-static const uint8_t SEQUENCE[8] = {5, 13, 5, 5, 7, 11, 9, 4};
+static const uint8_t SEQUENCE[8] = {5, 5, 5, 13, 7, 11, 9, 4}; /* SPEC 3.0.0 S3.1 */
 /* frc_unit_t -> Blinks in the unit */
-static const uint64_t UNIT_BLINKS[9] = {7319812500ULL, 1463962500ULL, 112612500ULL, 22522500ULL, 4504500ULL, 58500ULL, 1625ULL, 25ULL, 1ULL};
+static const uint64_t UNIT_BLINKS[9] = {7319812500ULL, 1463962500ULL, 292792500ULL, 58558500ULL, 4504500ULL, 58500ULL, 1625ULL, 65ULL, 1ULL};
 
 static uint64_t prefix(int level) {
     uint64_t p = 1;
@@ -219,8 +219,8 @@ static void check_notation(void) {
         CHECK(d->clock_sample < ORACLE_CLOCK_SAMPLES_COUNT && s->t_us == d->t_us && s->in_range, "date %d sample", i);
         CHECK(d->alpha == l[0].cycle + 1 && d->beta == l[1].local + 1 && d->gamma == l[2].local + 1 && d->delta == l[3].local + 1, "date %d majors", i);
         CHECK(d->epsilon == l[4].local + 1 && d->eta == 11 * l[5].local + l[6].local + 1, "date %d nuclide, helion", i);
-        CHECK(d->iota == 4 * l[7].local + l[8].local && d->lambda == 13 * l[9].local + l[10].local && d->nu == 5 * l[11].local + l[12].local, "date %d counts", i);
-        CHECK(d->eta >= 1 && d->eta <= 77 && d->iota <= 35 && d->lambda <= 64 && d->nu <= 24, "date %d ranges", i);
+        CHECK(d->iota == 4 * l[7].local + l[8].local && d->lambda == SEQUENCE[9 % 8] * l[9].local + l[10].local && d->nu == SEQUENCE[11 % 8] * l[11].local + l[12].local, "date %d counts", i);
+        CHECK(d->eta >= 1 && d->eta <= 77 && d->iota <= 35 && d->lambda <= 24 && d->nu <= 64, "date %d ranges", i);
         for (int k = 0; k < 4; k++) CHECK(d->quarter[k] == l[k].quarter, "date %d quarter %d", i, k);
         for (int f = 0; f < ORACLE_NOTATION_FINEST_COUNT; f++)
             for (int form = 0; form < ORACLE_NOTATION_FORM_COUNT; form++) {
@@ -296,7 +296,7 @@ static void check_notation(void) {
     }
     CHECK(strcmp(ORACLE_NOTATION_S15_6_STAMP_A, ORACLE_NOTATION_DATES[0].stamp) == 0, "S15.6 stamp");
     CHECK(ORACLE_NOTATION_S15_6_SPAN_T2_US - ORACLE_NOTATION_S15_6_SPAN_T1_US == 3372428000LL, "S15.6 span");
-    CHECK(strcmp(ORACLE_NOTATION_S15_6_SPAN_TEXT, "6\xCE\xB9 43\xCE\xBB") == 0, "S15.6 span text is UTF-8");
+    CHECK(strcmp(ORACLE_NOTATION_S15_6_SPAN_TEXT, "6\xCE\xB9 16\xCE\xBB") == 0, "S15.6 span text is UTF-8");
     printf("longest date text: %zu bytes\n", longest);
 }
 

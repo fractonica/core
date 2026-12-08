@@ -12,7 +12,7 @@ Symbols used throughout:
 | `E[k]` | instant of eclipse `k`, Unix **microseconds** (the table stores milliseconds, times 1000) |
 | `I_k` | `E[k+1] − E[k]`, the length of Saros interval `k` in microseconds. Real series: about 5.69·10¹⁴ < 2⁵⁰ |
 | `n` | `count − 1`, the last ordinal; `count ≤ 65535` (`uint16_t`) |
-| `S` | the factor sequence `[5, 13, 5, 5, 7, 11, 9, 4]`, repeating |
+| `S` | the factor sequence `[5, 5, 5, 13, 7, 11, 9, 4]`, repeating |
 | `P(L)` | `frc_prefix(L)`: level-`L` cycles in 4 Saros. `P(0) = 1`, `P(L) = P(L−1) · S[(L−1) mod 8]` |
 | `M` | `(3^d − 1) / 2`, the extreme value of a `d`-stroke glyph; `q = 4M` states per glyph |
 
@@ -272,7 +272,7 @@ A date (SPEC §15.3) is one integer, the global Blink index `B = cycle(12)`,
 written in the mixed radix of the unit ladder:
 
 ```
-B = (((((((a·5 + b)·13 + g)·5 + d)·5 + e)·77 + h)·36 + i)·65 + l)·25 + n
+B = (((((((a·5 + b)·5 + g)·5 + d)·13 + e)·77 + h)·36 + i)·25 + l)·65 + n
 ```
 
 `frc_date_at` makes one 128-bit operation (the level-12 cycle fraction) and
@@ -301,7 +301,7 @@ catalogue must not lose that microsecond.
 two returned instants stand for boundaries `b₁ ∈ (t₁ − 1 µs, t₁]` and
 `b₂ ∈ (t₂ − 1 µs, t₂]`. Measured exactly, `t₂ − t₁` is then up to a
 microsecond of position away from the true span `b₂ − b₁`: 3.2·10⁻⁶ Blink on
-Saros 141, enough to turn one Preon (1625 Blinks) into "64λ 24ν". The true
+Saros 141, enough to turn one Preon (1625 Blinks) into "24λ 64ν". The true
 span lies strictly inside
 
 ```

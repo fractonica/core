@@ -57,7 +57,7 @@ Every time and fraction is rounded **once**, in the generator, with BigInt. Noth
 Before anything is written the generator asserts that the data reproduces **every number of SPEC §12
 and §15.6** (vectors A, B, C and anchor + 1 s: positions, indices, values, odometer digits, counters,
 thresholds, sync numbers, starts, phases, drifts, digits, the ISO strings, the full and short dates,
-the Helion pairs, the stamp at A and the span `6ι 43λ`), the Pentad statements of §7.5, and, when
+the Helion pairs, the stamp at A and the span `6ι 16λ`), the Pentad statements of §7.5, and, when
 `docs/SPEC.md` (or a `SPEC.md` beside the repository) is present, that the reference's catalogue is the table of §14. A failed assertion stops
 the run and nothing is written.
 
@@ -297,7 +297,7 @@ typedef struct oracle_notation_cycle_name {      /* frc_format_cycle_name */
   const char *short_form; /* pure.cycleShort:              frc_format_cycle_name(level, cycle, 1) */
   uint8_t  carried;       /* 1: a sub-Blink start whose 2 decimals round up to the next whole Blink */
 } oracle_notation_cycle_name_t;
-oracle_notation_cycle_name_t ORACLE_NOTATION_CYCLE_NAMES[ORACLE_NOTATION_CYCLE_NAMES_COUNT /* 157 */];
+oracle_notation_cycle_name_t ORACLE_NOTATION_CYCLE_NAMES[ORACLE_NOTATION_CYCLE_NAMES_COUNT /* 156 */];
 
 typedef struct oracle_notation_ordinal {         /* frc_format_ordinal: 1..22 and 25 */
   uint16_t n;
@@ -306,10 +306,10 @@ typedef struct oracle_notation_ordinal {         /* frc_format_ordinal: 1..22 an
 oracle_notation_ordinal_t ORACLE_NOTATION_ORDINALS[ORACLE_NOTATION_ORDINALS_COUNT /* 23 */];
 
 typedef struct oracle_notation_rate {            /* frc_rate_preset(i), frc_format_rate; index = i */
-  const char *id;         /* the reference's id: "real", "nu5", "lambda", ... */
+  const char *id;         /* the reference's id: "real", "nu13", "lambda", ... */
   uint8_t  unit;          /* frc_unit_t; preset 0 (real time) has no unit and says 8 here */
   uint8_t  count;         /* 0 for real time */
-  uint64_t factor;        /* count * Blinks in the unit: 1, 5, 25, 325, 1625, 6500, 58500, ... */
+  uint64_t factor;        /* count * Blinks in the unit: 1, 13, 65, 325, 1625, 6500, 58500, ... */
   const char *label;      /* "real time", "4ι per Blink" */
 } oracle_notation_rate_t;
 oracle_notation_rate_t ORACLE_NOTATION_RATES[ORACLE_NOTATION_RATES_COUNT /* 11 */];
@@ -331,8 +331,8 @@ typedef struct oracle_notation_s15_6 {           /* SPEC S15.6, row for row */
   uint16_t helion_pair[2];
 } oracle_notation_s15_6_t;
 oracle_notation_s15_6_t ORACLE_NOTATION_S15_6[ORACLE_NOTATION_S15_6_COUNT /* 4 */];
-#define ORACLE_NOTATION_S15_6_STAMP_A   "α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν"
-#define ORACLE_NOTATION_S15_6_SPAN_T1_US / _T2_US / _SPAN_TEXT    /* A, A + 3372.428 s, "6ι 43λ" */
+#define ORACLE_NOTATION_S15_6_STAMP_A   "α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν"
+#define ORACLE_NOTATION_S15_6_SPAN_T1_US / _T2_US / _SPAN_TEXT    /* A, A + 3372.428 s, "6ι 16λ" */
 ```
 
 Notes for the test writer:
@@ -352,7 +352,7 @@ Notes for the test writer:
 - **Cycle names.** The cycle running at a rotating choice of samples for each level 0–16, cycle 0 of
   every level, seven consecutive ζ cycles, and six sub-Blink rows built to exercise the rounding of
   the decimal ν. Four have `carried == 1`: the reference rounds the start to two decimals, so a ρ
-  cycle that starts 0.9996 into Blink 24 is named `… 25ν`. That is the reference's rule, written
+  cycle that starts 0.9996 into Blink 64 is named `… 65ν`. That is the reference's rule, written
   down as it is; test those rows separately if the core should ever choose otherwise.
 
 ## Exactness wins
@@ -410,7 +410,7 @@ What it reads from `docs/SPEC.md` and asserts before writing (4,590 checks; a fa
 | §16.1, the 63 rows of the ladder | the name of every rung, held against the rule of §3.4 stated in the generator (letter `L mod 24` of the alphabet, built from code points; then the number of the round) |
 | §15.1, the nine units | symbol, level (depth − 1) and "made of" count of each unit |
 | §16.3, the seven media | the speeds, as exact decimals; `c` is the first |
-| the examples of `fractonica.h` and of design rulings 2 and 3 | `1 per 58 500 Blinks`, `2 772 pB`, `1.420 × 10¹⁴ pB`, one Helion in every medium (`1η`, `24ι 1λ`, `3.5ν`, `2.05ξ`, `5.15ο`, `1.80ο`, `6.15χ`) … |
+| the examples of `fractonica.h` and of design rulings 2 and 3 | `1 per 58 500 Blinks`, `2 772 pB`, `1.420 × 10¹⁴ pB`, one Helion in every medium (`1η`, `24ι 26ν`, `3.5ν`, `2.05ξ`, `5.15ο`, `1.80ο`, `6.15χ`) … |
 
 The tables (layouts are in the header's own comments):
 
